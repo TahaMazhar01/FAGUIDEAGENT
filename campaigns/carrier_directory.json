@@ -1,0 +1,291 @@
+{
+  "reviewed_on": "2026-11-26",
+  "markets": {
+    "US": {
+      "aliases": [
+        "us",
+        "usa",
+        "america",
+        "american",
+        "united states"
+      ],
+      "register": "https://dbr.ri.gov/insurance/insurance-companies/licensed-and-approved-insurance-companies",
+      "register_scope": "Rhode Island licence lists and lookup; verify other states with their own department."
+    },
+    "Pakistan": {
+      "aliases": [
+        "pakistan",
+        "pakistani",
+        "pk"
+      ],
+      "register": "https://www.secp.gov.pk/document/list-of-insurers-updated/",
+      "register_scope": "SECP active insurers snapshot as of 2026-06-30."
+    },
+    "UK": {
+      "aliases": [
+        "uk",
+        "united kingdom",
+        "britain",
+        "british"
+      ],
+      "register": "https://www.fca.org.uk/firms/financial-services-register"
+    },
+    "Spain": {
+      "aliases": [
+        "spain",
+        "spanish"
+      ],
+      "register": "https://www.eiopa.europa.eu/tools-and-data/registers-lists-and-databases_en"
+    },
+    "Germany": {
+      "aliases": [
+        "germany",
+        "german"
+      ],
+      "register": "https://www.eiopa.europa.eu/tools-and-data/registers-lists-and-databases_en"
+    },
+    "Netherlands": {
+      "aliases": [
+        "netherlands",
+        "dutch"
+      ],
+      "register": "https://www.eiopa.europa.eu/tools-and-data/registers-lists-and-databases_en"
+    }
+  },
+  "carriers": [
+    {
+      "market": "US",
+      "name": "Fidelity Life Association",
+      "aliases": [
+        "fidelity life",
+        "fidelity",
+        "rapidecision"
+      ],
+      "product": "RAPIDecision Guaranteed Issue",
+      "url": "https://fidelitylife.com/life-insurance/final-expense-insurance/rapidecision-guaranteed-issue-life-insurance/",
+      "scope": "US product overview; verify issued state form.",
+      "details": "Nonaccidental death benefits are reduced for the first three policy years; qualifying accidental death is treated separately. Full benefits from year four require coverage in force.",
+      "scripts": []
+    },
+    {
+      "market": "US",
+      "name": "ELCO Mutual Life and Annuity",
+      "aliases": [
+        "elco",
+        "silver eagle"
+      ],
+      "product": "Silver Eagle",
+      "url": "https://www.elcomutual.com/blog/how-silver-eagle-final-expense-insurance-works",
+      "scope": "US Silver Eagle published product illustration, 2023.",
+      "details": "Immediate, graded, modified and guaranteed issue options have distinct schedules. The carrier describes premiums plus interest early on modified and guaranteed issue options. Eligibility can still differ.",
+      "scripts": []
+    },
+    {
+      "market": "US",
+      "name": "Gerber Life Insurance Company",
+      "aliases": [
+        "gerber"
+      ],
+      "product": "Guaranteed Life",
+      "url": "https://www.gerberlife.com/adult-life-insurance/guaranteed-life-insurance/questions",
+      "scope": "US guaranteed life FAQ. Review state version.",
+      "details": "Guaranteed acceptance in respect of health and a graded early death benefit are separate features. Confirm eligibility and the state-specific limitation in the contract.",
+      "scripts": []
+    },
+    {
+      "market": "US",
+      "name": "Security National Life Insurance Company",
+      "aliases": [
+        "security national",
+        "securitynational",
+        "snl",
+        "loyalty plan"
+      ],
+      "product": "Loyalty Plan",
+      "url": "https://securitynationallife.com/wp-content/uploads/2025/04/FE-Field-Guide-and-Rate-Book_ENGLISH.pdf",
+      "scope": "US Loyalty Plan agent field guide, p. 6. Verify state form and plan edition.",
+      "details": "The field guide distinguishes preferred and standard immediate benefits from modified coverage. The cited modified schedule describes premiums plus 10% interest for two years and full face amount thereafter. Check separate accidental provisions.",
+      "scripts": [
+        {
+          "status": "carrier_published_training",
+          "channel": "phone",
+          "audience": "Security National Life final expense agents",
+          "title": "Telesales Script and Tips",
+          "url": "https://securitynationallife.com/wp-content/uploads/2023/02/Telesales-Script-and-Tips_2023.pdf",
+          "notes": "Agent training guide covers lead-source introduction, budget discussion, objections and closing. Consult the original for wording; no separately verified approval for another campaign or market."
+        }
+      ]
+    },
+    {
+      "market": "US",
+      "name": "Americo Financial Life and Annuity Insurance Company",
+      "aliases": [
+        "americo",
+        "eagle select"
+      ],
+      "product": "Eagle Select",
+      "url": "https://www.americo.com/Content/AgentSocialAssets/FinalExpense.pdf",
+      "scope": "US carrier marketing material 23-064-1 (02/25); not a policy form.",
+      "details": "The carrier markets permanent final expense cover and notes variations in state availability, benefits and optional riders. Check the policy and rider before quoting a specific benefit.",
+      "scripts": [
+        {
+          "status": "carrier_preapproved",
+          "channel": "social media",
+          "audience": "Americo contracted agents",
+          "title": "Final Expense Social Media Assets, 23-064-1 (02/25), page 4",
+          "url": "https://www.americo.com/Content/AgentSocialAssets/FinalExpense.pdf",
+          "wording": "Message me to discuss everything final expense insurance can do for you and your family.",
+          "notes": "One pre-approved caption. Use verbatim with its corresponding Eagle Select image and the carrier's instructions and advertising guidelines. This is not a telephone script; translations and edits are not approved assets."
+        }
+      ]
+    },
+    {
+      "market": "UK",
+      "name": "Phoenix Life Limited (SunLife)",
+      "aliases": [
+        "sunlife",
+        "phoenix life",
+        "guaranteed over 50 plan"
+      ],
+      "product": "Guaranteed Over 50 Plan",
+      "url": "https://www.sunlife.co.uk/over-50-life-insurance/terms-and-conditions/",
+      "scope": "UK plan terms for sales after 10 November 2025, sections 1–4.",
+      "details": "UK residency is required. First-year nonaccidental death generally returns paid premiums. A qualifying accident can pay the cash sum if death occurs within the stated 90-day condition. The fixed death benefit applies after year one. No cash-in value.",
+      "scripts": []
+    },
+    {
+      "market": "Netherlands",
+      "name": "DELA Natura- en levensverzekeringen N.V.",
+      "aliases": [
+        "dela",
+        "uitvaartplan"
+      ],
+      "product": "DELA UitvaartPlan",
+      "url": "https://www.dela.nl/delanl/-/media/files/verzekeringen/dup/d220_w0124_productleeswijzer_dup_model_41.pdf",
+      "scope": "Netherlands product guide, model 4.1; match customer's version.",
+      "details": "There is a services option combined with supplementary cash cover, or cash cover alone. Ask which option was selected before describing arrangements or a payment to relatives.",
+      "scripts": []
+    },
+    {
+      "market": "Spain",
+      "name": "MAPFRE España",
+      "aliases": [
+        "mapfre",
+        "siempre"
+      ],
+      "product": "SIEMPRE",
+      "url": "https://www.mapfre.es/particulares/seguros-de-decesos/siempre/",
+      "scope": "Spain funeral service insurance, carrier overview; see general and individual conditions.",
+      "details": "The listed core services include funeral arrangements, assistance with documents and transfers. Dental benefits are listed separately as optional. Explain the funeral service, rather than promising a US-style cash death benefit.",
+      "scripts": []
+    },
+    {
+      "market": "Germany",
+      "name": "Allianz (Germany)",
+      "aliases": [
+        "allianz",
+        "bestattungsschutzbrief"
+      ],
+      "product": "BestattungsSchutzbrief",
+      "url": "https://www.allianz.de/vorsorge/sterbegeldversicherung/",
+      "scope": "German funeral insurance and assistance; verify actual policy schedule.",
+      "details": "This funeral insurance combines a sum insured with assistance surrounding death. A customer who wants the funds used for a specific arrangement should check the beneficiary designation and any separate funeral planning agreement.",
+      "scripts": []
+    },
+    {
+      "market": "Pakistan",
+      "name": "State Life Insurance Corporation of Pakistan",
+      "aliases": [
+        "state life",
+        "slic",
+        "table 01",
+        "table-01"
+      ],
+      "product": "Whole Life (Table 01)",
+      "url": "https://statelife.com.pk/public/en/product/empower-your-life/whole-life-table-01",
+      "scope": "Pakistan participating life product; Table 01 official overview.",
+      "details": "On death during the term the published benefit is basic sum assured plus accrued bonuses. The carrier also describes maturity on surviving to age 85. Future bonus declarations, optional riders and personal quotes require separate confirmation.",
+      "scripts": []
+    },
+    {
+      "market": "Pakistan",
+      "name": "EFU Life Assurance Ltd",
+      "aliases": [
+        "efu",
+        "hemayah",
+        "humsafar"
+      ],
+      "product": "Hemayah Takaful Humsafar",
+      "url": "https://www.efulife.com/hemayah-takaful/hemayah-life-and-savings/hemayah-everyday-savings/takaful-humsafar-plan",
+      "scope": "Pakistan family takaful product overview.",
+      "details": "A joint-life, unit-linked family takaful arrangement covering two partners. Death benefits depend on the option selected. Use the membership documents for amounts; distinguish fund value from guaranteed benefits.",
+      "scripts": []
+    },
+    {
+      "market": "Pakistan",
+      "name": "Jubilee Life Insurance Company Limited",
+      "aliases": [
+        "jubilee",
+        "optimizer takaful"
+      ],
+      "product": "Optimizer Takaful Plan",
+      "url": "https://www.jubileelife.com/takaful/jubilee-family-takaful/individual-family-takaful/optimizer-takaful-plan",
+      "scope": "Pakistan, Jubilee Life window takaful operations.",
+      "details": "A unit-linked endowment takaful plan combining family protection and savings. Refer to membership terms and the customer's illustration before quoting values.",
+      "scripts": []
+    },
+    {
+      "market": "US",
+      "name": "Transamerica",
+      "aliases": [
+        "transamerica",
+        "trans america"
+      ],
+      "product": "FE Express Solution",
+      "url": "https://www.transamerica.com/financial-pro/insurance/final-expense-life-insurance",
+      "scope": "US carrier reference; the specific product sold by the Bali Tech campaign is unconfirmed.",
+      "details": "Digital application for permanent final expense coverage. Identify the specific product and state. FE Express Solution is distinct from the older Final Expense Solutions Portfolio.",
+      "references": [{
+        "title": "Transamerica agent newsletter on the legacy Final Expense Solutions Portfolio",
+        "url": "https://www.transamerica.com/tan-central/tan-news",
+        "scope": "US carrier distribution notice about the legacy portfolio only. Verify current state forms.",
+        "passages": [{"topic": "Legacy Final Expense Solutions Portfolio state availability California New York", "text": "Transamerica reports retiring its older Final Expense Solutions Portfolio except in California and New York. The notice concerns this portfolio specifically. Ask for the exact product before applying it to a new case."}]
+      }],
+      "scripts": []
+    },
+    {
+      "market": "US",
+      "name": "Aetna / Accendo",
+      "aliases": [
+        "accendo",
+        "aacendo",
+        "aetena",
+        "aetena aacendo",
+        "aetna",
+        "atena",
+        "aten aa",
+        "atenaaacendo",
+        "aetnaaacendo"
+      ],
+      "product": "Accendo Final Expense",
+      "url": "https://www.aetnaseniorproducts.com/assets/pdf/CGFLP01577ProductAvailabilityChart.pdf",
+      "scope": "US carrier reference; the specific product sold by the Bali Tech campaign is unconfirmed.",
+      "details": "Accendo Final Expense has its own column in the carrier's dated state availability chart. Use the applicable row and the current carrier portal before quoting. This does not establish Bali Tech's appointments.",
+      "scripts": []
+    },
+    {
+      "market": "US",
+      "name": "AIG / Corebridge",
+      "aliases": [
+        "aig",
+        "corebridge",
+        "american general"
+      ],
+      "product": "SimpliNow Legacy and Guaranteed Issue Whole Life",
+      "url": "https://rapid-rater.live.web.corebridgefinancial.com/Simplinowquoter",
+      "scope": "US carrier reference; the specific product sold by the Bali Tech campaign is unconfirmed.",
+      "details": "American General Life issues the listed policies and does not solicit in New York. Legacy Max level, Legacy graded, and Guaranteed Issue Whole Life have different benefit designs. Check the applicable issued form and agent appointment.",
+      "scripts": []
+    }
+  ]
+}

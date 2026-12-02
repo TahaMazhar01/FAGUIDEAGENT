@@ -1,0 +1,374 @@
+{
+  "reviewed_on": "2026-11-25",
+  "sources": [
+    {
+      "title": "Fidelity Life RAPIDecision Guaranteed Issue",
+      "url": "https://fidelitylife.com/life-insurance/final-expense-insurance/rapidecision-guaranteed-issue-life-insurance/",
+      "scope": "Fidelity Life RAPIDecision Guaranteed Issue only",
+      "passages": [
+        {
+          "topic": "RAPIDecision GI graded natural death",
+          "text": "Fidelity describes a reduced benefit for nonaccidental deaths during the first three policy years on this product. Full benefits apply from the fourth year while in force. Verify the issued form for exclusions and state differences."
+        },
+        {
+          "topic": "Accidental death during early years",
+          "text": "Fidelity distinguishes accidental death from natural death under its RAPIDecision Guaranteed Issue schedule. It describes a full benefit for qualifying accidental death even in the early years."
+        },
+        {
+          "topic": "No medical questions versus no medical exam",
+          "text": "The GI product has no medical questions or medical exam. Its similarly named simplified issue counterpart can ask health questions. Use the exact product name before explaining underwriting."
+        }
+      ]
+    },
+    {
+      "title": "Fidelity Life RAPIDecision Final Expense",
+      "url": "https://fidelitylife.com/life-insurance/final-expense-insurance/rapidecision-final-expense-insurance/",
+      "scope": "Fidelity Life RAPIDecision Final Expense simplified issue product",
+      "passages": [
+        {
+          "topic": "Simplified issue application Final Expense",
+          "text": "The simplified issue product uses health questions without a medical exam. An agent can help the customer compare this application process with the separate guaranteed issue option without predicting approval."
+        }
+      ]
+    },
+    {
+      "title": "VA Veterans Burial Allowance",
+      "url": "https://www.va.gov/burials-memorials/veterans-burial-allowance/",
+      "scope": "US veterans benefits; not a commercial insurance policy",
+      "passages": [
+        {
+          "topic": "Veteran funeral allowance objection",
+          "text": "When a veteran says burial costs are already covered, first acknowledge the benefit and ask which costs the family has confirmed. VA allowances depend on eligibility and circumstances; verify directly with VA before estimating a shortfall."
+        },
+        {
+          "topic": "Veteran plot transportation reimbursement",
+          "text": "VA distinguishes funeral allowances, plot costs and certain transportation reimbursements. Do not describe private insurance as a VA program or imply all expenses are reimbursed."
+        }
+      ]
+    },
+    {
+      "title": "VA Pre-Need Cemetery Eligibility",
+      "url": "https://www.va.gov/burials-memorials/pre-need-eligibility/",
+      "scope": "US VA national cemeteries",
+      "passages": [
+        {
+          "topic": "Veteran cemetery preplanning",
+          "text": "VA accepts requests for a pre-need eligibility determination before death. At the time of death the family uses the burial scheduling process. Distinguish this from buying a prepaid funeral contract."
+        }
+      ]
+    },
+    {
+      "title": "NAIC Insurance Fraud Consumer Guidance",
+      "url": "https://content.naic.org/article/consumer-insight-insurance-fraud",
+      "scope": "US consumer guidance",
+      "passages": [
+        {
+          "topic": "Scam caller identity and payment objection",
+          "text": "If a customer questions the caller's identity, pause the sale. Explain how to contact the state insurance department independently to verify the insurer and agent before signing or paying."
+        }
+      ]
+    },
+    {
+      "title": "NAIC Life Insurance Buyer's Guide",
+      "url": "https://content.naic.org/sites/default/files/publication-lig-lp-consumer-life.pdf",
+      "scope": "US consumer education",
+      "passages": [
+        {
+          "topic": "Needs analysis and family expenses",
+          "text": "Start with the obligations that would remain after death and the resources already available. An agent can ask which expense the family is most concerned about before discussing a coverage amount."
+        },
+        {
+          "topic": "Employer coverage and job changes",
+          "text": "Ask whether workplace coverage will continue after a job change. Help the customer verify portability before assuming the family will always have the same protection."
+        },
+        {
+          "topic": "Term versus whole life",
+          "text": "Term coverage runs for a stated period. Whole life generally has scheduled premiums and cash values. Match duration to the customer's need and review the actual guarantees."
+        },
+        {
+          "topic": "Application and medical questions",
+          "text": "Some applications involve health questions or an exam. Encourage the applicant to review answers for accuracy before signing; inaccurate information can affect coverage."
+        },
+        {
+          "topic": "Cash value illustration",
+          "text": "Ask for projected policy values over time. Early cash value can be small; the face amount and the amount available on surrender answer different questions."
+        }
+      ]
+    },
+    {
+      "title": "NAIC Consumer Life Insurance",
+      "url": "https://content.naic.org/consumer/life-insurance.htm",
+      "scope": "US consumer education",
+      "passages": [
+        {
+          "topic": "Budget objection and affordability",
+          "text": "For someone worried about price, ask what payment they could maintain and whether the premium can rise. Use the carrier quote to compare choices within that amount."
+        },
+        {
+          "topic": "Existing coverage and replacement",
+          "text": "When someone says they already have a policy, ask what it covers and whether there is an unmet need. Compare old and proposed benefits and costs before contemplating cancellation."
+        },
+        {
+          "topic": "Renewal and premiums",
+          "text": "Ask whether a term policy is renewable, what happens to the renewal premium, and whether renewal stops at a particular age."
+        },
+        {
+          "topic": "Compare quotes and illustrations",
+          "text": "Compare guaranteed and projected values, the payment schedule, and how benefits change over time. A lower first payment alone does not establish better value."
+        }
+      ]
+    },
+    {
+      "title": "NAIC Beneficiary Guide",
+      "url": "https://content.naic.org/article/consumer-insight-what-know-about-life-insurance-beneficiaries",
+      "scope": "US consumer education",
+      "passages": [
+        {
+          "topic": "Beneficiary review and contact details",
+          "text": "Review beneficiary designations after marriage, birth or other family changes. Confirm current names and contact information with the insurer."
+        },
+        {
+          "topic": "Family documents",
+          "text": "Tell the beneficiary or a trusted person which insurer issued the policy and where to find a copy. This can make a later claim easier."
+        },
+        {
+          "topic": "Minor child beneficiary",
+          "text": "Naming a child directly may complicate payment. Suggest discussing the appropriate arrangement with the insurer and a qualified adviser before completing the designation."
+        }
+      ]
+    },
+    {
+      "title": "NAIC Life Insurance Policy Locator",
+      "url": "https://content.naic.org/article/learn-how-use-naic-life-insurance-policy-locator",
+      "scope": "US participating insurers",
+      "passages": [
+        {
+          "topic": "Lost missing unknown insurer policy locator",
+          "text": "When a relative has died and the family cannot identify the insurer, the free NAIC Life Insurance Policy Locator can search participating companies. A matching insurer contacts an eligible beneficiary directly."
+        },
+        {
+          "topic": "Locator privacy and next step",
+          "text": "The requester enters information from the death certificate through the official locator. Direct the family to that service instead of collecting identifying numbers in chat."
+        }
+      ]
+    },
+    {
+      "title": "Washington OIC Funeral Insurance",
+      "url": "https://www.insurance.wa.gov/insurance-resources/life-insurance/funeral-insurance",
+      "scope": "Washington consumer education",
+      "passages": [
+        {
+          "topic": "Final expense burial insurance definition",
+          "text": "Standard funeral life insurance provides a death benefit to the named beneficiary to help with costs after death. Explain who receives the money before discussing the sale."
+        },
+        {
+          "topic": "Preneed versus final expense",
+          "text": "A prepaid arrangement can be tied to particular funeral services. A standard funeral life policy generally leaves the beneficiary discretion about spending. Ask which contract the customer has."
+        }
+      ]
+    },
+    {
+      "title": "Washington OIC Filing a Life Insurance Claim",
+      "url": "https://www.insurance.wa.gov/insurance-resources/life-insurance/filing-life-insurance-claim",
+      "scope": "Washington claims guidance",
+      "passages": [
+        {
+          "topic": "Claim forms and death certificate",
+          "text": "Notify the insurer and ask what proof it needs. Washington's guide describes a claim form and a death certificate copy. Keep copies and follow that insurer's submission instructions."
+        },
+        {
+          "topic": "Multiple beneficiaries claim",
+          "text": "Washington's guide says each beneficiary should complete a claim form. Confirm the procedure with the insurer handling the policy; a chatbot cannot verify whether it received the paperwork."
+        }
+      ]
+    },
+    {
+      "title": "Washington OIC Life Insurance Guide",
+      "url": "https://www.insurance.wa.gov/sites/default/files/2025-03/life-insurance-guide.pdf",
+      "scope": "Washington consumer guide",
+      "passages": [
+        {
+          "topic": "Replacement surrender costs",
+          "text": "A replacement can bring new restrictions, surrender penalties or a fresh review period. Ask the licensed representative to compare both contracts in writing."
+        },
+        {
+          "topic": "Missing policy at claim",
+          "text": "When the policy document is missing, ask whether the insurer accepts a lost-policy affidavit. Keep the insurer's instructions together with copies of what was submitted."
+        }
+      ]
+    },
+    {
+      "title": "Texas Department of Insurance Life Insurance Guide",
+      "url": "https://agate.tdi.texas.gov/pubs/consumer/cb018.html",
+      "scope": "Texas consumer guide; confirm the issued policy",
+      "passages": [
+        {
+          "topic": "Late missed premium grace period lapse",
+          "text": "A missed payment can start a grace period. Check the due date, grace provision and current status with the carrier before telling someone coverage has ended."
+        },
+        {
+          "topic": "Reinstating lapsed coverage",
+          "text": "The insurer may require overdue premiums, interest or new health information to reinstate a policy. Ask for written reinstatement terms and confirm the effective date."
+        },
+        {
+          "topic": "Contestability versus waiting period",
+          "text": "A contestability period concerns review of information on the application. A graded benefit period concerns how much the contract pays. An accurate application matters even when an early benefit schedule applies."
+        }
+      ]
+    },
+    {
+      "title": "New York DFS Purchasing Life Insurance",
+      "url": "https://www.dfs.ny.gov/consumers/life_insurance/purchasing",
+      "scope": "New York consumer guidance",
+      "passages": [
+        {
+          "topic": "Free look review cancellation",
+          "text": "On delivery, check the policy details and its free look instructions. If the coverage differs from what the customer wanted, contact the issuer promptly about returning it within the applicable period."
+        },
+        {
+          "topic": "Optional riders and add-ons",
+          "text": "Explain what event triggers a rider, what it costs and whether the customer wants that protection. Quote the underlying policy and optional benefits separately where possible."
+        }
+      ]
+    },
+    {
+      "title": "New York DFS Life Insurance FAQ",
+      "url": "https://www.dfs.ny.gov/faqs/consumer_faqs/life_insurance?page=1",
+      "scope": "New York consumer guidance",
+      "passages": [
+        {
+          "topic": "Sales illustration guarantees",
+          "text": "An illustration projects policy values using stated assumptions. Identify which values are guaranteed and which can change; do not present a projection as a promise."
+        },
+        {
+          "topic": "Comparing quotes and long term budget",
+          "text": "Ask whether premiums, death benefits and cash values can change. Compare like amounts and payment frequencies and consider affordability over the life of the policy."
+        }
+      ]
+    },
+    {
+      "title": "FTC Funeral Costs and Pricing Checklist",
+      "url": "https://consumer.ftc.gov/articles/funeral-costs-pricing-checklist",
+      "scope": "US funeral-provider shopping guidance; not an insurance quote",
+      "passages": [
+        {
+          "topic": "Local funeral cost estimate",
+          "text": "Estimate a personal target using itemized local prices. Separate basic services, selected merchandise, third-party costs and cemetery charges. One national figure cannot determine the customer's needs."
+        },
+        {
+          "topic": "Cash advances and optional purchases",
+          "text": "A funeral provider may purchase items from others on the family's behalf. Ask what is included and what is an estimate before treating a package price as the whole budget."
+        },
+        {
+          "topic": "Burial versus cremation budget",
+          "text": "Compare the actual arrangements the customer wants, such as direct cremation or a full service burial. Ask which items are optional and whether the cemetery fees are separate."
+        }
+      ]
+    },
+    {
+      "title": "FTC Planning Your Own Funeral",
+      "url": "https://consumer.ftc.gov/articles/planning-your-own-funeral",
+      "scope": "US funeral planning",
+      "passages": [
+        {
+          "topic": "Prepaid funeral transfer or moving",
+          "text": "Ask which goods and services have been prepaid, whether the arrangement transfers if the customer moves, and what fees or refund terms apply."
+        },
+        {
+          "topic": "Existing funeral arrangements",
+          "text": "Ask whether a family member knows about the prepaid arrangements and has the documents. Check for an actual gap before suggesting more coverage."
+        }
+      ]
+    },
+    {
+      "title": "FTC Shopping for Funeral Services",
+      "url": "https://consumer.ftc.gov/articles/shopping-funeral-services",
+      "scope": "US funeral planning",
+      "passages": [
+        {
+          "topic": "Funeral price comparison",
+          "text": "Invite the family to compare provider price lists and the services they actually want. Distinguish a provider's estimate from the benefit guaranteed by an insurance contract."
+        }
+      ]
+    },
+    {
+      "title": "NAIC Choosing an Insurance Agent",
+      "url": "https://content.naic.org/article/consumer_insight_how_choose_insurance_agent.htm",
+      "scope": "US consumer guidance",
+      "passages": [
+        {
+          "topic": "Trust objection agent license verification",
+          "text": "If someone asks whether the call is legitimate, give them time to check the agent and company with their state insurance department. Let them independently verify before deciding."
+        },
+        {
+          "topic": "High pressure sales objection",
+          "text": "A customer can ask questions and compare options. A useful sales response explains a concrete tradeoff and gives room to decide without pressure."
+        }
+      ]
+    },
+    {
+      "title": "FTC Telemarketing Sales Rule Guidance",
+      "url": "https://www.ftc.gov/business-guidance/resources/complying-telemarketing-sales-rule",
+      "scope": "US federal guidance with insurance-specific applicability limits",
+      "passages": [
+        {
+          "topic": "Do not call opt out remove number",
+          "text": "For an explicit request to stop future calls, acknowledge it and follow the campaign's suppression process. Do not promise the record was changed unless the authorized system confirms it."
+        },
+        {
+          "topic": "Insurance telemarketing jurisdiction",
+          "text": "FTC guidance explains that application to insurance telemarketing depends in part on state insurance regulation. Do not infer universal calling permission from this guide or from an existing relationship."
+        }
+      ]
+    },
+    {
+      "title": "ELCO Silver Eagle Product Overview",
+      "url": "https://www.elcomutual.com/blog/how-silver-eagle-final-expense-insurance-works",
+      "scope": "ELCO Silver Eagle product illustration; verify current state form",
+      "passages": [
+        {
+          "topic": "Silver Eagle graded benefit schedule",
+          "text": "ELCO's published example lists 30% of face value in year one and 70% in year two for the graded option, with the full amount from year three. Verify the applicable cause of death and issued form."
+        },
+        {
+          "topic": "Silver Eagle modified GI return of premium ROP",
+          "text": "The carrier describes both modified and guaranteed issue options paying premiums plus interest during the first two years under their limited benefit schedules. Similar payouts do not establish identical eligibility."
+        },
+        {
+          "topic": "Immediate versus limited benefit",
+          "text": "ELCO distinguishes immediate, graded, modified and guaranteed issue Silver Eagle options. Identify the option shown on the actual contract before explaining initial coverage."
+        }
+      ]
+    },
+    {
+      "title": "ELCO Preexisting Conditions and Final Expense",
+      "url": "https://www.elcomutual.com/blog/how-preexisting-conditions-affect-final-expense-insurance-policies",
+      "scope": "ELCO product education",
+      "passages": [
+        {
+          "topic": "Medical underwriting modified versus guaranteed issue",
+          "text": "A simplified issue application can include health questions and lead to a modified benefit offer. Guaranteed issue and modified are not synonyms for the underwriting decision."
+        },
+        {
+          "topic": "Preexisting condition eligibility",
+          "text": "A medical history can affect which product is offered. The agent can explain the application path; only the carrier can decide the individual's eligibility."
+        }
+      ]
+    },
+    {
+      "title": "Gerber Guaranteed Life FAQ",
+      "url": "https://www.gerberlife.com/adult-life-insurance/guaranteed-life-insurance/questions",
+      "scope": "Gerber Guaranteed Life only; check state and current form",
+      "passages": [
+        {
+          "topic": "Gerber guaranteed issue health eligibility",
+          "text": "Guaranteed acceptance with respect to health does not remove age and other eligibility conditions. Confirm the customer's state and product before explaining who can apply."
+        },
+        {
+          "topic": "Gerber graded limitation waiting period",
+          "text": "This product describes a graded death benefit limitation. Review the state version and cause-of-death provision before quoting an amount or duration. Do not use a different carrier's ROP schedule."
+        }
+      ]
+    }
+  ]
+}

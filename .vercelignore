@@ -1,0 +1,10 @@
+.env*
+.venv/
+.vercel/
+.git/
+**/__pycache__/
+tests/
+*.bat
+campaigns/*.pdf
+campaigns/bali_underwriting.json
+campaigns/*.txt
