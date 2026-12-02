@@ -1,7 +1,6 @@
 const form = document.querySelector("form");
 const conversation = document.querySelector("#chat");
 const input = document.querySelector("#question");
-const code = document.querySelector("#code");
 const statusLine = document.querySelector("#status");
 const send = document.querySelector("#send");
 const reset = document.querySelector("#reset");
@@ -40,7 +39,7 @@ form.onsubmit = async event => {
   send.disabled = reset.disabled = input.disabled = true;
   statusLine.textContent = "Replying…";
   try {
-    const res = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + code.value.trim()}, body:JSON.stringify({messages})});
+    const res = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({messages})});
     const result = await res.json();
     if (!res.ok || !result.answer) throw new Error(result.error || "Please try again.");
     append("assistant", result.answer);

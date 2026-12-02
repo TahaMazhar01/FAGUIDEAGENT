@@ -1,5 +1,4 @@
-"""Team-only web entry point for the desktop assistant."""
-import hmac
+"""Web entry point for the desktop assistant."""
 import json
 import os
 from http.server import BaseHTTPRequestHandler
@@ -18,13 +17,9 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
-        secret = os.getenv("TEAM_ACCESS_CODE")
         key = os.getenv("GROQ_API_KEY")
-        if not secret or not key:
+        if not key:
             return self.respond(503, {"error": "Team chat is not configured yet."})
-        code = self.headers.get("Authorization", "")
-        if not hmac.compare_digest(code.encode(), ("Bearer " + secret).encode()):
-            return self.respond(401, {"error": "Check your team access code."})
         try:
             length = int(self.headers.get("Content-Length", 0))
             if not 0 < length <= 100000:
