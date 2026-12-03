@@ -4,6 +4,7 @@ import os
 from http.server import BaseHTTPRequestHandler
 
 from final_expense_chatbot import INSTRUCTIONS, ask_groq
+from core.dashboard import identity, transaction, Problem
 
 
 class handler(BaseHTTPRequestHandler):
@@ -17,6 +18,13 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
+        try:
+            with transaction() as cur:
+                identity(cur, self.headers)
+        except Problem as error:
+            return self.respond(error.status, {"error": str(error)})
+        except Exception:
+            return self.respond(503, {"error": "Sign-in is temporarily unavailable."})
         key = os.getenv("GROQ_API_KEY")
         if not key:
             return self.respond(503, {"error": "Team chat is not configured yet."})

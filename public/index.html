@@ -1,5 +1,49 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bali Agent · Team Chat</title><link rel="stylesheet" href="/style.css"><script src="/vendor/markdown-it.min.js" defer></script><script src="/chat.js" defer></script></head>
-<body><main><header><div><small>BALI TECH</small><h1>Bali Agent</h1><p>Final Expense team chat</p></div><button id="reset" type="button">New chat</button></header>
-<section id="chat" aria-label="Conversation" aria-live="polite"><div id="empty"><h2>How can I help?</h2><p>Ask about a plan or enter a customer’s question.</p></div></section>
-<form><label for="question">Message</label><div class="compose"><textarea id="question" rows="2" maxlength="3000" placeholder="Type your message…" required></textarea><button id="send">Send</button></div><div id="status" role="status"></div></form></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Bali Agent · Team dashboard</title>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css">
+  <script src="/vendor/markdown-it.min.js" defer></script><script src="/chat.js" defer></script>
+</head>
+<body>
+  <div id="gate" class="gate">
+    <section class="sign-card"><div class="brand"><span class="monogram" aria-hidden="true">B</span>Bali Agent</div>
+      <h1 id="gate-title">Team sign in</h1><p id="gate-copy">Open your Final Expense conversations.</p>
+      <form id="login"><label for="username">Username</label><input id="username" autocomplete="username" required maxlength="40">
+        <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="256">
+        <button class="primary" id="login-button">Sign in</button><div id="login-msg" role="status"></div>
+      </form>
+    </section>
+  </div>
+  <div id="dashboard" class="workspace" hidden>
+    <aside><div class="brand"><span class="monogram" aria-hidden="true">B</span>Bali Agent</div>
+      <button id="new-chat" class="primary">＋ New chat</button>
+      <div class="list-head"><h2 id="list-title">My chats</h2><button id="refresh" class="subtle">Refresh</button></div>
+      <nav id="threads" aria-label="Saved chats"></nav>
+      <div id="pages"><button id="prev">Previous</button><button id="next">Next</button></div>
+      <div class="account"><strong id="member"></strong><small id="role"></small>
+        <button id="add-user" hidden>Create trainee login</button><button id="logout">Sign out</button>
+      </div>
+    </aside>
+    <main><header><div><small>FINAL EXPENSE</small><h1 id="title">New conversation</h1><p id="owner"></p></div>
+      <button id="mobile-chats" aria-expanded="false">Chats</button></header>
+      <section id="chat" aria-label="Conversation" aria-live="polite"></section>
+      <form id="composer">
+        <div class="composer-head"><label for="question">Message</label>
+          <select id="mode" aria-label="Send message as" hidden><option value="ask">Ask Bali Agent</option><option value="reply">Reply as team lead</option></select>
+        </div>
+        <div class="compose"><textarea id="question" rows="2" maxlength="3000" placeholder="Write a message…" required></textarea><button id="send">Send</button></div>
+        <div id="status" role="status"></div>
+      </form>
+    </main>
+  </div>
+  <dialog id="accounts"><h2>Create trainee login</h2>
+    <form id="trainee-form"><label for="new-user">Trainee username</label><input id="new-user" pattern="[a-zA-Z0-9_.\-]{3,40}" minlength="3" maxlength="40" autocomplete="off" required>
+      <label for="new-password">Password (12 or more characters)</label><input id="new-password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
+      <div class="actions"><button type="button" id="close">Close</button><button class="primary">Create login</button></div>
+      <div id="account-msg" role="status"></div>
+    </form>
+  </dialog>
+</body></html>

@@ -1,0 +1,47 @@
+:root {font-family:"Segoe UI",Arial,sans-serif; color:#183b34; background:#edf2ee}
+[hidden] {display:none !important}
+body {background:#edf2ee}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {outline:3px solid #77af99;outline-offset:2px}
+button {font-weight:600}
+button:hover:enabled {border-color:#37664f}
+.gate {min-height:100dvh;display:grid;place-items:center;padding:20px}
+.sign-card,dialog {background:#fbfcf9;border:1px solid #ccdbd2;border-radius:20px;padding:36px;width:min(100%,420px);box-shadow:0 16px 60px #143a2d12}
+.brand {display:flex;align-items:center;gap:12px;font-weight:700;font-size:21px}
+.monogram {display:grid;place-items:center;border-radius:12px 12px 12px 3px;background:#285c48;color:#fff;width:39px;height:39px}
+.sign-card h1 {margin:34px 0 5px}
+.sign-card p, .list-head, .account small {color:#536c60}
+.sign-card form, dialog form {border:0;padding:20px 0 0}
+.sign-card input,dialog input {width:100%;padding:11px;margin-bottom:12px}
+.primary, .compose button {background:#245b47;color:#fff;border-color:#245b47}
+.sign-card .primary {width:100%;margin:8px 0}
+.workspace {height:100dvh;display:grid;grid-template-columns: minmax(230px,285px) minmax(0,1fr);max-width:1600px;margin:auto}
+aside {display:flex;flex-direction:column;gap:18px;min-height:0;background:#edf3ee;border-right:1px solid #ccd9d2;padding:25px 18px}
+aside > .brand {margin-bottom:12px}
+.list-head,.actions,.composer-head,#pages {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.list-head h2 {font-size:15px;margin:0}
+.subtle {background:transparent;border:0;font-size:13px;padding:5px}
+#threads {flex:1;overflow:auto}
+.thread {display:block;text-align:left;max-width:100%;width:100%;padding:10px;margin-bottom:4px;border:1px solid transparent;background:transparent}
+.thread.active,.thread:hover {background:#dce8de}
+.thread span,.thread small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread small,.account small {color:#536c60;letter-spacing:0;font-weight:400}
+.account {display:grid;gap:6px;padding-top:14px;border-top:1px solid #c6d6cc}
+.workspace main {height:100%;width:100%;min-height:0;border:0}
+.workspace header {padding:20px clamp(18px,4vw,55px);gap:12px}
+.workspace header h1 {font-size:22px;overflow-wrap:anywhere}
+#chat {padding-inline:clamp(18px,5vw,85px)}
+#chat:empty::before {content:"Ask Bali Agent a question or start a practice call.";display:block;text-align:center;color:#597066;margin:16vh auto}
+.lead-note {background:#f6eddb}
+.turn > strong {margin-bottom:4px}
+#mobile-chats {display:none}
+dialog::backdrop {background:#152e2680}
+.actions {justify-content:flex-end}
+[role=status]:not(:empty) {margin-top:8px}
+select {font:inherit;border:1px solid #a9bdb0;border-radius:8px;background:white;color:#173d36;padding:5px}
+@media(max-width:700px) {
+  .workspace {grid-template-columns:1fr}
+  aside {display:none}
+  .workspace.menu-open aside {display:flex;position:absolute;z-index:2;inset:85px 12px auto 12px;max-height:calc(100dvh - 100px);border:1px solid #c6d6cc;border-radius:12px;box-shadow:0 10px 45px #10281c44}
+  #mobile-chats {display:block}
+  .workspace header h1 {font-size:18px}
+}

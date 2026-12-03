@@ -2,6 +2,9 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
+    "api/dashboard.py": {
+      "maxDuration": 120
+    },
     "api/chat.py": {
       "maxDuration": 120
     }
