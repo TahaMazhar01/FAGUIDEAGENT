@@ -15,6 +15,29 @@ def reply(question, previous=""):
 
 
 class CampaignCases(unittest.TestCase):
+    def test_do_not_call(self):
+        for q in ("Do not call me again", "Take my number off your calling list"):
+            answer = reply(q)
+            self.assertIn("**Say:**", answer)
+            self.assertIn("Record the do-not-call request", answer)
+            self.assertIn("Do not schedule a callback", answer)
+        answer = reply("Customer keh raha hai dobara call mat karna")
+        self.assertIn("**Agent ka kaam:**", answer)
+        self.assertIn("darj karein", answer)
+        for q in ("Call me tomorrow", "Don't call me before noon", "What is a DNC list?"):
+            self.assertNotIn("Record the do-not-call request", reply(q))
+
+    def test_plain_urdu_underwriting(self):
+        answer = reply("Transamerica asthma ki sheet kya kehti hai? Asaan Roman Urdu mein samjhao.")
+        self.assertIn("hafte mein ek baar se zyada", answer)
+        self.assertIn("safha 3.", answer)
+        self.assertNotIn("PREFERRED FOR ASTHMA", answer)
+        from core.team_underwriting import sheet
+        for topic in sheet()["topics"]:
+            for row in topic["rows"]:
+                self.assertTrue(row.get("plain_ur"), topic["topic"])
+                self.assertNotEqual(row["plain_ur"], row["plain_en"])
+
     def test_oxygen_use(self):
         for detail in ("uses oxygen every day", "uses oxygen only at night",
                        "does not use oxygen every day but uses it at night"):

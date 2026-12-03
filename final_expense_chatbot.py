@@ -99,6 +99,8 @@ def reply_language(messages):
         preference = re.search(r"\bin (english|(?:roman )?urdu)\b|\b(english|(?:roman )?urdu) (?:main|mein|me)\b", text)
         if preference:
             return "English" if "english" in preference[0] else "Roman Urdu"
+        if re.search(r"\b(roman urdu|dobara|mat karna|mt krna|asaan|asaani)\b", text):
+            return "Roman Urdu"
         if re.search(r"[\u0600-\u06ff]|\b(kya|kiya|kaun|kon|hai|hain|hay|hya|mujhe|mujha|muje|aap|apko|mujhay|usay|uska|karo|krna|krdo|batao|samjhao|jawab|nahi|kaise|kray|mera|wala|wali|ka|ki|raha|karon|theek)\b", text):
             return "Roman Urdu"
         if re.search(r"\b(i|i'm|we|you|u|my|the|what|whats|who|which|why|how|can|could|help|please|thanks|is|does|are)\b", text):
@@ -151,23 +153,51 @@ def trainee_claim_feedback(query, previous_users, urdu):
             + " Try your reply again: acknowledge the customer's concern and offer to check the plan without promising the outcome.")
 
 
+def stop_contact_reply(query, urdu):
+    text = query.replace("’", "'").casefold()
+    stop = re.search(
+        r"\b(?:do not|don't|dont|never) (?:ever )?(?:phone|call|contact) (?:me|us)\b|"
+        r"\bstop (?:calling|contacting|phoning) (?:me|us)\b|"
+        r"\b(?:take|remove) (?:me|my (?:phone )?number) (?:off|from) (?:the |your )?(?:call(?:ing)? )?list\b|"
+        r"\b(?:put|add|place) (?:me|my number) (?:on|to) (?:the |your )?(?:do not call|do-not-call|dnc) list\b|"
+        r"\b(?:dobara|dubara|dobaara|phir|aainda|ainda) (?:mujhe |mujhay )?(?:call|phone|contact) (?:mat|mt|na|nahi)\b|"
+        r"\b(?:call|phone) (?:dobara|dubara|phir) (?:mat|mt|na)\b", text)
+    if not stop:
+        return None
+    # A time-limited request may be a callback arrangement, not a permanent opt-out.
+    if not re.search(r"(?:off|from) .*list|(?:do not call|do-not-call|dnc) list", text) and re.match(
+        r"\s*(?:again\s+)?(?:today|right now|before|until|tonight|at work|this week|this morning)\b", text[stop.end():]):
+        return None
+    if urdu:
+        return ('**Customer se kahein:** “Ji, main samajh gaya. Aap ke waqt ka shukriya. Allah hafiz.”\n\n'
+                '**Agent ka kaam:** Baat yahin khatam karein. Team ke tay kiye hue tareeqe se customer ke record mein “dobara call na karein” darj karein. Dobara call ka waqt na lagayein. Agar ye darj karne ki ijazat aap ke paas nahi hai, to team lead ko batayein.')
+    return ('**Say:** “Understood. Thank you for your time. Goodbye.”\n\n'
+            '**Agent action:** End the call. Record the do-not-call request in the customer record using your campaign procedure. Do not schedule a callback. If you cannot record the request yourself, pass it to your team lead.')
+
+
 def ask_groq(key, messages):
     # A reported, explicit hang-up request has a stable answer even during API outages.
     query = messages[-1]["content"].casefold()
     language = reply_language(messages)
     previous_users = [m["content"].strip().lower().strip("?.! ") for m in messages[:-1] if m["role"] == "user"]
     previous = previous_users[-1] if previous_users else ""
+    stop = stop_contact_reply(query, language == "Roman Urdu")
+    if stop:
+        return stop
     style = re.search(r"\b(tables?|tabular|points?|bullets?|numbered|steps?|simpl\w*|eas(?:y|ier)|aas[ae]n|as[ae]n|alfaaz|alfaz|short(?:er)?|one.line|lines?|sentences?|paragraphs?|bold|italics?|headings?|headers?|rephrase|rewrite|summari[sz]e|detail(?:ed)?|examples?)\b", query)
 
     def present(answer):
         if not style:
             return answer
-        body, _, reference = answer.partition("\n\nReference:")
+        body, label, reference = answer.partition("\n\nReference:")
+        if not label:
+            body, label, reference = answer.partition("\n\nHawala:")
+        archived = "Team underwriting sheet (archived)" in reference or "Team ki purani sheet" in reference
         guidance = ("Rewrite the preceding assistant answer in the user's requested format. "
                     "Use it as the only factual source. Keep approval limits, conditions and any "
                     "verbatim approved wording intact. Keep within the Final Expense scope. "
                     "The app attaches its reference separately.")
-        if "Team underwriting sheet (archived)" in reference:
+        if archived:
             guidance += (" Attribute the rules to the old team sheet in past tense. Keep its instruction "
                          "to check the latest plan and state rules within the final requested point. "
                          "Translate frequencies exactly: 'more than once a week' means "
@@ -178,14 +208,21 @@ def ask_groq(key, messages):
                               "finished version in the requested language and format: " + request["content"])
         context = [messages[0], {"role": "assistant", "content": body}, request]
         result = model_reply(key, context, language, previous_users, query, [], guidance)
-        if "Team underwriting sheet (archived)" in reference and not re.search(
+        if archived and not re.search(
             r"\b(?:latest|current|updated|naye|nayi|taaza|maujooda)\b", result, re.I
         ):
             if "|" in result.splitlines()[-1]:
                 result += "\n\n"
             result += (" Aaj ka rule is plan aur state ki nayi guide se check karein."
                        if language == "Roman Urdu" else " Check the latest guide for this plan and state.")
-        return result + ("\n\nReference:" + reference if reference else "")
+        if archived:
+            pages = re.search(r"(?:pp?\.|safha) ([\d, ]+)\.", reference)
+            if pages:
+                if language == "Roman Urdu":
+                    return result + "\n\nHawala: Team ki purani sheet, safha " + pages[1] + "."
+                page_label = "pp." if "," in pages[1] else "p."
+                return result + f"\n\nReference: Team underwriting sheet (archived), {page_label} {pages[1]}."
+        return result + label + reference
 
     # Pure style edits use the prior answer and its reference, not a new topic search.
     last_answer = next((m["content"] for m in reversed(messages[:-1]) if m["role"] == "assistant"), "")
@@ -198,6 +235,9 @@ def ask_groq(key, messages):
         return feedback if style and style[0] == "line" and "my line" in query else present(feedback)
     team_reply = team_answer(query, previous, language == "Roman Urdu")
     if team_reply:
+        if language == "Roman Urdu" and "\n\nHawala:" in team_reply and not re.search(
+            r"\b(points?|bullets?|numbered|tables?|steps?|lines?|short|bold|examples?|detail|misaal)\b", query):
+            return team_reply
         return present(team_reply)
     markets, carriers = conversation_scope(query, previous)
     local_answer = directory_answer(query, markets, carriers, language == "Roman Urdu")
@@ -281,6 +321,10 @@ When someone says the explanation was confusing, use different everyday wording 
 concrete example if helpful. If it is unclear what the caller means, give the agent one
 focused question to ask. Do not invent a plan detail to fill a table cell or a gap.
 In practice, review the trainee's actual line before continuing the role-play. Flag any
+explicit request to stop future calls. Give the agent a courteous closing and a separate
+action to record the do-not-call request, avoid callbacks, or escalate to the team lead
+if they lack access. Never claim the chatbot recorded it or promise it was processed.
+When evaluating a trainee, flag any
 promise of approval, timing or lowest price that lacks evidence and invite another attempt.
 The campaign has no confirmed state appointment matrix. A public product listing cannot
 establish our team's permission to sell. Never apply a no-oxygen row to an oxygen user.

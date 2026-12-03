@@ -61,6 +61,7 @@ def copd_guard(query, previous, urdu):
 
 TOPIC_ALIASES = {
     "AFIB": ["atrial fibrillation", "a fib"],
+    "ASTHMA": ["dama", "damay", "damaa"],
     "SEIZURES – NEUROLOGICAL": ["seizure", "seizures", "epilepsy"],
     "KIDNEY/RENAL DISEASE (NO DIALYSIS)": ["kidney disease", "renal disease"],
     "AMPUTATION DUE TO DISEASE": ["amputation"],
@@ -139,7 +140,11 @@ def team_answer(query, previous, urdu):
         entries = []
         for item, row in rows:
             topic = item["topic"].lower().replace("azheimer", "alzheimer").replace("hunnington", "huntington")
-            detail = row["text"] if urdu else row["plain_en"]
+            if urdu:
+                topic = item.get("topic_ur", topic)
+                detail = row.get("plain_ur") or "Is entry ka asaan tarjuma abhi maujood nahi. Team lead se asal shart ki tasdeeq karein."
+            else:
+                detail = row["plain_en"]
             entries.append(f'{row["carrier"]} ({topic})\n{detail}')
         reminder = ("Customer ko batane se pehle us ke plan aur state ke naye rules check karein."
                     if urdu else "Before you advise the customer, check the latest rules for their plan and state.")
@@ -147,4 +152,6 @@ def team_answer(query, previous, urdu):
         pages = {row["page"] for _, row in rows}
     page_label = "p." if len(pages) == 1 else "pp."
     page_numbers = ", ".join(str(page) for page in sorted(pages))
+    if urdu:
+        return f"{answer}\n\nHawala: Team ki purani sheet, safha {page_numbers}."
     return f"{answer}\n\nReference: Team underwriting sheet (archived), {page_label} {page_numbers}."

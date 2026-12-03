@@ -73,7 +73,7 @@ class TeamSheetTests(unittest.TestCase):
         self.assertNotIn("EAGLE", reply)
         urdu = team_answer("Americo pacemaker ki sheet kya kehti hai?", "", True)
         self.assertNotIn("2020", urdu)
-        self.assertTrue(urdu.endswith("Reference: Team underwriting sheet (archived), p. 13."))
+        self.assertTrue(urdu.endswith("Hawala: Team ki purani sheet, safha 13."))
         both = team_answer("What does our sheet say about a pacemaker and asthma for Transamerica?", "", False)
         self.assertTrue(both.endswith("Reference: Team underwriting sheet (archived), pp. 3, 12."))
         self.assertIn("doesn't give a rule", team_answer("Aetena Aacendo asthma on the sheet?", "", False))
