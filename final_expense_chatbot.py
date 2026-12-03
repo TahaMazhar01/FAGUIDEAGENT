@@ -135,7 +135,7 @@ def ask_groq(key, messages):
     language = reply_language(messages)
     previous_users = [m["content"].strip().lower().strip("?.! ") for m in messages[:-1] if m["role"] == "user"]
     previous = previous_users[-1] if previous_users else ""
-    style = re.search(r"\b(tables?|tabular|points?|bullets?|numbered|steps?|simpl\w*|eas(?:y|ier)|aas[ae]n|as[ae]n|alfaaz|alfaz|short(?:er)?|one.line|lines?|sentences?|paragraphs?|bold|rephrase|rewrite|summari[sz]e|detail(?:ed)?|examples?)\b", query)
+    style = re.search(r"\b(tables?|tabular|points?|bullets?|numbered|steps?|simpl\w*|eas(?:y|ier)|aas[ae]n|as[ae]n|alfaaz|alfaz|short(?:er)?|one.line|lines?|sentences?|paragraphs?|bold|italics?|headings?|headers?|rephrase|rewrite|summari[sz]e|detail(?:ed)?|examples?)\b", query)
 
     def present(answer):
         if not style:
@@ -164,6 +164,12 @@ def ask_groq(key, messages):
             result += (" Aaj ka rule is plan aur state ki nayi guide se check karein."
                        if language == "Roman Urdu" else " Check the latest guide for this plan and state.")
         return result + ("\n\nReference:" + reference if reference else "")
+
+    # Pure style edits use the prior answer and its reference, not a new topic search.
+    last_answer = next((m["content"] for m in reversed(messages[:-1]) if m["role"] == "assistant"), "")
+    edit_only = re.fullmatch(r"(?:\b(?:now|please|plz|can|could|you|u|make|give|me|put|write|explain|say|that|this|it|again|same|answer|in|into|as|a|the|just|only|and|use|using|words?|language|easy|easier|simple|simpler|simplify|short|shorter|tables?|tabular|form|ki|kiya|dikhao|bullets?|points?|numbered|bold|italics?|headings?|headers?|titles?|names?|column|first|second|format|previous|important|key|terms?|text|kro|kr|kardo|banado|banao|steps?|lines?|sentences?|one|two|three|four|five|\d+|english|roman|urdu|isko|isey|ye|yeh|aur|asaan|asan|asani|alfaz|alfaaz|mein|main|mai|me|batao|samjhao|likho|karo|do|dein|krdo)\b[\s,.?!-]*)+", query.strip())
+    if style and last_answer and edit_only:
+        return present(last_answer)
 
     team_reply = team_answer(query, previous, language == "Roman Urdu")
     if team_reply:
@@ -218,11 +224,6 @@ def ask_groq(key, messages):
         if language == "Roman Urdu":
             return 'Kahein: "Ji, samajh gaya. Aap ke waqt ka shukriya. Allah hafiz."'
         return 'Say: "Understood. Thank you for your time. Goodbye."'
-    # Pure style edits use the prior answer and its reference, not a new topic search.
-    last_answer = next((m["content"] for m in reversed(messages[:-1]) if m["role"] == "assistant"), "")
-    edit_only = re.fullmatch(r"(?:\b(?:now|please|plz|can|could|you|u|make|give|me|put|write|explain|say|that|this|it|again|same|answer|in|into|as|a|the|just|only|and|use|using|words?|language|easy|easier|simple|simpler|simplify|short|shorter|tables?|tabular|form|ki|kiya|dikhao|bullets?|points?|numbered|steps?|lines?|sentences?|one|two|three|four|five|\d+|english|roman|urdu|isko|isey|ye|yeh|aur|asaan|asan|asani|alfaz|alfaaz|mein|main|mai|me|batao|samjhao|likho|karo|do|dein|krdo)\b[\s,.?!-]*)+", query.strip())
-    if style and last_answer and edit_only:
-        return present(last_answer)
     return model_reply(key, messages, language, previous_users, query, matches, evidence_prompt(matches))
 
 
@@ -256,7 +257,12 @@ concrete example if helpful. If it is unclear what the caller means, give the ag
 focused question to ask. Do not invent a plan detail to fill a table cell or a gap.
 For one spoken line, give just the words the agent can say. For a follow-up edit, rewrite the
 previous answer itself, keeping the same meaning, qualifications and requested language.
-Use **bold** when requested.
+The browser renders Markdown. Deliver the actual formatted content directly.
+For bold wrap the exact requested words in **double asterisks**. For italic use *single
+asterisks*. Use Markdown headings, lists and tables when requested, including bold inside
+list items and table cells. Never put the answer inside a Markdown code fence to demonstrate
+formatting. When revising, retain the prior layout and wording except for the requested edits.
+Never just announce that formatting was applied.
 Do not append a summary, status label, or a description of what you just said.
 If the user requests a summary, give it directly. If an action needs the insurer,
 explain the specific limitation and next step naturally in the answer.
