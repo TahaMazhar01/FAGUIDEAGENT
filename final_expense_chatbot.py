@@ -151,7 +151,10 @@ def ask_groq(key, messages):
                          "Translate frequencies exactly: 'more than once a week' means "
                          "'hafte mein ek baar se zyada'. Do not introduce a severity such as mild "
                          "unless explicitly documented.")
-        context = [*messages[:-1], {"role": "assistant", "content": body}, messages[-1]]
+        request = dict(messages[-1])
+        request["content"] = ("Apply this request to the answer immediately above and deliver the "
+                              "finished version in the requested language and format: " + request["content"])
+        context = [messages[0], {"role": "assistant", "content": body}, request]
         result = model_reply(key, context, language, previous_users, query, [], guidance)
         if "Team underwriting sheet (archived)" in reference and not re.search(
             r"\b(?:latest|current|updated|naye|nayi|taaza|maujooda)\b", result, re.I
