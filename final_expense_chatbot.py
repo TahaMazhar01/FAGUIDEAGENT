@@ -129,6 +129,28 @@ def benefit_explanation(query, previous_users, language):
     return None
 
 
+def trainee_claim_feedback(query, previous_users, urdu):
+    text = query.replace("’", "'")
+    training = re.search(r"\b(practice|role.?play|trainee|coach\w*|review|feedback|i told|my line|my reply|be a customer)\b", " ".join([*previous_users[-4:], text]))
+    if not training:
+        return None
+    # Evaluate what the trainee asserted, rather than flagging a denial of a guarantee.
+    claim = r"\b(?:approval is (?:guaranteed|certain)|guaranteed approval|(?:promise|guarantee) (?:your |you |that )?approval|(?:you(?:'ll| will)|you are|you're) (?:definitely |certainly |absolutely )?(?:be |get )?approved|(?:definitely|certainly|will) approve you|approval (?:pakki|pakka)|approve ho jao ge)\b"
+    clauses = re.split(r"[.!?;]|\bbut\b", text)
+    promised = any(re.search(claim, clause) and not re.search(
+        r"\b(?:cannot|can't|never|not|no|won't|don't|nahi|nahin)\b.{0,35}" + claim, clause
+    ) for clause in clauses)
+    if not promised:
+        return None
+    cheapest = bool(re.search(r"\b(?:we are|we're|this is|we offer) the (?:cheapest|lowest price)\b", text))
+    if urdu:
+        price = " Sab se kam price ka dawa bhi verify nahi hua." if cheapest else ""
+        return "Aap ne approval ka wada kar diya. Faisla carrier karega." + price + " Dobara koshish karein: customer ki baat maan kar batayein ke aap plan ki sharaait check kar sakte hain."
+    price = " Calling it the cheapest is also an unsupported price claim." if cheapest else ""
+    return ("You promised approval before the carrier made a decision." + price
+            + " Try your reply again: acknowledge the customer's concern and offer to check the plan without promising the outcome.")
+
+
 def ask_groq(key, messages):
     # A reported, explicit hang-up request has a stable answer even during API outages.
     query = messages[-1]["content"].casefold()
@@ -171,6 +193,9 @@ def ask_groq(key, messages):
     if style and last_answer and edit_only:
         return present(last_answer)
 
+    feedback = trainee_claim_feedback(query, previous_users, language == "Roman Urdu")
+    if feedback:
+        return feedback if style and style[0] == "line" and "my line" in query else present(feedback)
     team_reply = team_answer(query, previous, language == "Roman Urdu")
     if team_reply:
         return present(team_reply)
@@ -255,6 +280,10 @@ three dashes per column, and one row per item. Keep references outside the table
 When someone says the explanation was confusing, use different everyday wording and one
 concrete example if helpful. If it is unclear what the caller means, give the agent one
 focused question to ask. Do not invent a plan detail to fill a table cell or a gap.
+In practice, review the trainee's actual line before continuing the role-play. Flag any
+promise of approval, timing or lowest price that lacks evidence and invite another attempt.
+The campaign has no confirmed state appointment matrix. A public product listing cannot
+establish our team's permission to sell. Never apply a no-oxygen row to an oxygen user.
 For one spoken line, give just the words the agent can say. For a follow-up edit, rewrite the
 previous answer itself, keeping the same meaning, qualifications and requested language.
 The browser renders Markdown. Deliver the actual formatted content directly.
