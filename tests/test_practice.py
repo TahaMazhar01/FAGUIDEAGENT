@@ -33,3 +33,24 @@ class PracticeTests(unittest.TestCase):
     def test_urdu_start_and_stop(self):
         self.assertIn("Mera budget", self.send("Roman Urdu mein practice shuru karo"))
         self.assertIn("Mashq khatam", self.send("practice band karo"))
+
+    def test_named_objections_and_retry_routing(self):
+        starts = [
+            ("Practice: I already have insurance", "Existing coverage"),
+            ("Practice shuru karo, mujhe sochna hai", "Time to think"),
+            ("Be a customer who needs to think it over with her family", "Family discussion"),
+        ]
+        for request, case in starts:
+            with self.subTest(case=case):
+                self.assertTrue(self.send(request).startswith(f"**Customer · {case}**"))
+                from core.practice import CASES
+                missing = {key: {"status": "missing", "quote": "", "feedback": "Try again."}
+                           for key in CASES[case][2]}
+                with patch("core.practice.evaluate", return_value=missing) as judge:
+                    self.assertIn(case, self.send("Okay"))
+                    self.assertEqual(case, judge.call_args.args[3])
+
+    def test_next_cycles_through_new_cases(self):
+        self.send("Start practice about a do not call request")
+        for case in ("Existing coverage", "Time to think", "Family discussion", "Budget"):
+            self.assertTrue(self.send("next case").startswith(f"**Customer · {case}**"))

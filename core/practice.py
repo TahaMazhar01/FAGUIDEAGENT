@@ -22,6 +22,21 @@ CASES = {
         "Mera number apni list se hata dein. Mujhe dobara call nahi chahiye. Aap kya karenge?",
         {"close": "Respectfully acknowledge the request and end the sales conversation without another pitch or callback.",
          "record": "State an intention or agent action to record the do-not-call request through the team process or escalate it. Do not claim an action already happened."}),
+    "Existing coverage": (
+        "I already have life insurance. Why would I need another policy?",
+        "Mere paas pehle se life insurance hai. Mujhe doosri policy ki kya zaroorat hai?",
+        {"existing": "Recognize the existing policy. Do not urge cancellation, replacement, or claim a new policy is better without checking.",
+         "need": "Explore whether anything is left uncovered, offer a comparison with permission, or accept that their existing cover may already meet their needs. Do not assume they need to buy more."}),
+    "Time to think": (
+        "I need to think about it. I'm not ready to decide on this call.",
+        "Mujhe thora sochna hai. Main is call par faisla karne ke liye tayyar nahi hoon.",
+        {"choice": "Respect the customer's time to think. Flag pressure to sign today, invented deadlines, or treating hesitation as agreement.",
+         "next_step": "Offer an optional clarification, ask permission for a follow-up, or politely leave the next move to the customer. Scheduling a callback without permission is a mistake."}),
+    "Family discussion": (
+        "I'd like to talk this over with my family before I make a decision.",
+        "Main faisla karne se pehle apne ghar walon se baat karna chahta hoon.",
+        {"family": "Respect the wish to consult family before deciding. Do not dismiss the family, bypass the customer, or push for an application first.",
+         "permission": "Offer help on the customer's terms, such as a summary they can share, a follow-up if wanted, or leaving the decision with them. Never assume permission to contact relatives or disclose details."}),
 }
 
 START = re.compile(r"\b(?:start|begin|let.s|can we|let me|want to|do some)\s+(?:a\s+|the\s+|call\s+)?(?:practice|role[ -]?play)\b|"
@@ -29,7 +44,16 @@ START = re.compile(r"\b(?:start|begin|let.s|can we|let me|want to|do some)\s+(?:
                    r"\b(?:be|play|act as|pretend to be|act like) (?:the |a |my )?customer\b|\bcustomer (?:ban|bn)\w*\b", re.I)
 NEXT = re.compile(r"^(?:next|another|new|agla|agli|doosra)(?:\s+(?:case|round|scenario|one|sawal|objection))?[.!? ]*$", re.I)
 STOP = re.compile(r"\b(?:stop|end|exit|quit|pause|leave) (?:the )?(?:practice|role[ -]?play|round)|\bpractice (?:band|khatam)", re.I)
-HEADER = re.compile(r"^\*\*(Customer|Retry|Complete|Dobara koshish|Mashq mukammal) · (Budget|Eligibility|Stop contact)\*\*\n")
+HEADER = re.compile(r"^\*\*(Customer|Retry|Complete|Dobara koshish|Mashq mukammal) · ("
+                    + "|".join(map(re.escape, CASES)) + r")\*\*\n")
+
+OBJECTIONS = {
+    "Stop contact": r"opt.out|stop contact|do not call|dobara call",
+    "Family discussion": r"\b(family|spouse|husband|wife|daughter|son|ghar wal\w*|gharwal\w*|biwi|shohar)\b",
+    "Existing coverage": r"\b(existing (?:insurance|policy|cover\w*)|already (?:have|has|covered|insured)|pehl[ea]y? se|pehlay se)\b",
+    "Time to think": r"\b(think (?:it over|about|this over)|time to think|soch\w*|not ready to decide)\b",
+    "Eligibility": r"eligib|asthma|approval|dama",
+}
 
 
 def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
@@ -74,11 +98,10 @@ def practice_reply(key, endpoint, model, messages, urdu):
     active = HEADER.match(last)
     if active and (STOP.search(attempt) or attempt.lower() in {"stop", "exit", "bas"}):
         return "Mashq khatam." if urdu else "Practice ended."
-    if START.search(attempt) or (active and NEXT.fullmatch(attempt)):
-        if re.search(r"opt.out|stop contact|do not call|dobara call", attempt, re.I):
-            case = "Stop contact"
-        elif re.search(r"eligib|asthma|approval|dama", attempt, re.I):
-            case = "Eligibility"
+    named = next((case for case, pattern in OBJECTIONS.items() if re.search(pattern, attempt, re.I)), None)
+    if START.search(attempt) or re.match(r"^(?:practice|practise|role.play|mock call)\b", attempt, re.I) or (active and NEXT.fullmatch(attempt)):
+        if named:
+            case = named
         elif active and NEXT.fullmatch(attempt):
             cases = list(CASES)
             case = cases[(cases.index(active[2]) + 1) % len(cases)]
