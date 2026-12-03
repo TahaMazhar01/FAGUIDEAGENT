@@ -15,7 +15,7 @@ class PracticeTests(unittest.TestCase):
         return answer
 
     def test_customer_then_attempt_partial_retry_and_completion(self):
-        self.assertTrue(self.send("Start practice").startswith("**Customer · Budget**"))
+        self.assertTrue(self.send("Start practice about cost").startswith("**Customer · Budget**"))
         def marks(price, approval):
             return {k: {"status": v, "quote": "", "feedback": k} for k, v in
                     (("budget", price), ("approval", approval))}
@@ -31,8 +31,36 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual("Practice ended.", self.send("end practice"))
 
     def test_urdu_start_and_stop(self):
-        self.assertIn("Mera budget", self.send("Roman Urdu mein practice shuru karo"))
+        self.assertIn("Mere paas pehle se", self.send("Roman Urdu mein practice shuru karo"))
         self.assertIn("Mashq khatam", self.send("practice band karo"))
+
+    def test_two_objections_feedback_only_after_both_answers(self):
+        from core.practice import CALL_OPEN, CALL_FAMILY, CASES
+        self.assertEqual(self.send("Start practice in English"), CALL_OPEN[0])
+        first = "Mera plan lein."
+        second = "Take your time."
+
+        def assess(key, endpoint, model, case, attempt, earlier, urdu):
+            self.assertFalse(urdu)
+            status = "mistake" if case == "Existing coverage" else "met"
+            return {field: {"status": status, "quote": attempt, "feedback": field}
+                    for field in CASES[case][2]}
+
+        with patch("core.practice.evaluate", side_effect=assess) as judge:
+            self.assertEqual(self.send(first), CALL_FAMILY[0])
+            judge.assert_not_called()
+            review = self.send(second)
+            self.assertEqual([(c.args[3], c.args[4]) for c in judge.call_args_list],
+                             [("Existing coverage", first), ("Family discussion", second)])
+        self.assertIn(f"**Revise:** “{first}”", review)
+        self.assertIn(f"**Good:** “{second}”", review)
+        self.assertEqual(self.send("try again"), CALL_OPEN[0])
+
+    def test_request_both_objections_in_urdu_and_exit_mid_call(self):
+        from core.practice import CALL_OPEN, CALL_FAMILY
+        self.assertEqual(self.send("Practice shuru karo, pehle se insurance hai phir family se baat karni hai"), CALL_OPEN[1])
+        self.assertEqual(self.send("We could review your policy."), CALL_FAMILY[1])
+        self.assertEqual(self.send("end practice"), "Mashq khatam.")
 
     def test_named_objections_and_retry_routing(self):
         starts = [

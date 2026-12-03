@@ -1,4 +1,4 @@
-"""One customer objection per practice round, with evidence-based retry feedback."""
+"""Customer role-play with evidence-based feedback on the trainee's replies."""
 import json
 import re
 
@@ -53,7 +53,17 @@ OBJECTIONS = {
     "Existing coverage": r"\b(existing (?:insurance|policy|cover\w*)|already (?:have|has|covered|insured)|pehl[ea]y? se|pehlay se)\b",
     "Time to think": r"\b(think (?:it over|about|this over)|time to think|soch\w*|not ready to decide)\b",
     "Eligibility": r"eligib|asthma|approval|dama",
+    "Budget": r"\b(budget|cost|price|afford\w*|qist)\b",
 }
+
+# The exact customer messages also identify the active turn in chat history.
+CALL_OPEN = tuple("**Customer**\n" + line for line in CASES["Existing coverage"][:2])
+CALL_FAMILY = (
+    "**Customer**\nBefore I decide what to do about my coverage, I'd like to talk it over with my family.",
+    "**Customer**\nApni policy ke baare mein faisla karne se pehle main ghar walon se baat karna chahta hoon.",
+)
+CALL_REVIEW = ("**Call feedback**", "**Mashq par raaye**")
+REPLAY = re.compile(r"^(?:try again|retry|replay|start over|dobara|phir se)[.!? ]*$", re.I)
 
 
 def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
@@ -92,43 +102,77 @@ def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
     return marks
 
 
+def assess(key, endpoint, model, case, attempt, earlier_feedback, urdu):
+    try:
+        return evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu)
+    except ValueError:
+        return evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu)
+
+
+def feedback_lines(case, marks, urdu):
+    for field in CASES[case][2]:
+        mark = marks[field]
+        label = (("Sahi" if urdu else "Good") if mark["status"] == "met"
+                 else ("Theek karein" if urdu else "Revise"))
+        quote = f'“{mark["quote"]}” — ' if mark["quote"] and mark["status"] != "missing" else ""
+        yield f'- **{label}:** {quote}{mark["feedback"]}'
+
+
 def practice_reply(key, endpoint, model, messages, urdu):
     attempt = messages[-1]["content"].strip()
     last = messages[-2]["content"] if len(messages) > 1 and messages[-2]["role"] == "assistant" else ""
     active = HEADER.match(last)
-    if active and (STOP.search(attempt) or attempt.lower() in {"stop", "exit", "bas"}):
+    in_call = last in CALL_OPEN or last in CALL_FAMILY
+    finished_call = last.split("\n", 1)[0] in CALL_REVIEW
+    if in_call:
+        urdu = last in (CALL_OPEN[1], CALL_FAMILY[1])
+    if (active or in_call or finished_call) and (STOP.search(attempt) or attempt.lower() in {"stop", "exit", "bas"}):
         return "Mashq khatam." if urdu else "Practice ended."
-    named = next((case for case, pattern in OBJECTIONS.items() if re.search(pattern, attempt, re.I)), None)
-    if START.search(attempt) or re.match(r"^(?:practice|practise|role.play|mock call)\b", attempt, re.I) or (active and NEXT.fullmatch(attempt)):
+    if finished_call and REPLAY.fullmatch(attempt):
+        return CALL_OPEN[int(last.startswith(CALL_REVIEW[1]))]
+    if last in CALL_OPEN:
+        return CALL_FAMILY[int(urdu)]
+    if last in CALL_FAMILY:
+        if (len(messages) < 4 or messages[-4] != {"role": "assistant", "content": CALL_OPEN[int(urdu)]}
+                or messages[-3]["role"] != "user"):
+            return ("Pehla jawab chat mein maujood nahi. Nayi mashq ke liye ‘start practice’ likhein." if urdu else
+                    "I need both replies to review this call. Type ‘start practice’ to start a fresh call.")
+        lines = [CALL_REVIEW[int(urdu)]]
+        turns = (("Existing coverage", "Pehle se beema", messages[-3]["content"]),
+                 ("Family discussion", "Ghar walon se mashwara", attempt))
+        for case, title, reply in turns:
+            marks = assess(key, endpoint, model, case, reply, "", urdu)
+            lines.append(f"\n**{title if urdu else case}**")
+            lines.extend(feedback_lines(case, marks, urdu))
+        lines.append('\nIsi call ki phir se mashq ke liye “dobara” likhein.' if urdu
+                     else '\nType “try again” to practice this call again.')
+        return "\n".join(lines)
+    if START.search(attempt) or re.match(r"^(?:practice|practise|role.play|mock call)\b", attempt, re.I) or ((active or finished_call) and NEXT.fullmatch(attempt)):
+        named = [case for case, pattern in OBJECTIONS.items() if re.search(pattern, attempt, re.I)]
+        if {"Existing coverage", "Family discussion"}.issubset(named):
+            return CALL_OPEN[int(urdu)]
         if named:
-            case = named
+            case = named[0]
         elif active and NEXT.fullmatch(attempt):
             cases = list(CASES)
             case = cases[(cases.index(active[2]) + 1) % len(cases)]
-        else:
+        elif finished_call and NEXT.fullmatch(attempt):
             case = "Budget"
+        else:
+            return CALL_OPEN[int(urdu)]
         return f"**Customer · {case}**\n" + CASES[case][int(urdu)]
     if not active or active[1] in {"Complete", "Mashq mukammal"}:
         return None
 
     stage, case = active.groups()
     retry = stage != "Customer"
-    try:
-        marks = evaluate(key, endpoint, model, case, attempt, last if retry else "", urdu)
-    except ValueError:
-        # Recheck malformed or ungrounded feedback before it can advance the round.
-        marks = evaluate(key, endpoint, model, case, attempt, last if retry else "", urdu)
+    marks = assess(key, endpoint, model, case, attempt, last if retry else "", urdu)
     passed = all(m["status"] == "met" for m in marks.values())
     stage = ("Mashq mukammal" if urdu else "Complete") if passed else ("Dobara koshish" if urdu else "Retry")
     lines = [f"**{stage} · {case}**"]
     if passed and retry:
         lines.append("Aap ne pichli ghalti theek kar li." if urdu else "You corrected your earlier reply.")
-    for field in CASES[case][2]:
-        mark = marks[field]
-        label = (("Sahi" if urdu else "Good") if mark["status"] == "met"
-                 else ("Theek karein" if urdu else "Revise"))
-        quote = f'“{mark["quote"]}” — ' if mark["quote"] and mark["status"] != "missing" else ""
-        lines.append(f'- **{label}:** {quote}{mark["feedback"]}')
+    lines.extend(feedback_lines(case, marks, urdu))
     if passed:
         lines.append('Agli mashq ke liye “agla case” likhein.' if urdu else 'Type “next case” for another caller.')
     else:
