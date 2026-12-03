@@ -2,4 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bali Agent · Team Chat</title><link rel="stylesheet" href="/style.css"><script src="/chat.js" defer></script></head>
 <body><main><header><div><small>BALI TECH</small><h1>Bali Agent</h1><p>Final Expense team chat</p></div><button id="reset" type="button">New chat</button></header>
 <section id="chat" aria-label="Conversation" aria-live="polite"><div id="empty"><h2>How can I help?</h2><p>Ask about a plan or enter a customer’s question.</p></div></section>
+<div id="formats" role="group" aria-label="Reformat the last answer" hidden>
+  <button type="button">Easy words</button>
+  <button type="button">3 points</button>
+  <button type="button">Table</button>
+</div>
 <form><label for="question">Message</label><div class="compose"><textarea id="question" rows="2" maxlength="3000" placeholder="Type your message…" required></textarea><button id="send">Send</button></div><div id="status" role="status"></div></form></main></body></html>

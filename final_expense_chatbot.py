@@ -135,7 +135,7 @@ def ask_groq(key, messages):
     language = reply_language(messages)
     previous_users = [m["content"].strip().lower().strip("?.! ") for m in messages[:-1] if m["role"] == "user"]
     previous = previous_users[-1] if previous_users else ""
-    style = re.search(r"\b(points?|bullets?|numbered|steps?|simpl\w*|eas(?:y|ier)|aas[ae]n|as[ae]n|alfaaz|alfaz|short(?:er)?|one.line|lines?|sentences?|paragraphs?|bold|rephrase|rewrite|summari[sz]e|detail(?:ed)?|examples?)\b", query)
+    style = re.search(r"\b(tables?|tabular|points?|bullets?|numbered|steps?|simpl\w*|eas(?:y|ier)|aas[ae]n|as[ae]n|alfaaz|alfaz|short(?:er)?|one.line|lines?|sentences?|paragraphs?|bold|rephrase|rewrite|summari[sz]e|detail(?:ed)?|examples?)\b", query)
 
     def present(answer):
         if not style:
@@ -156,6 +156,8 @@ def ask_groq(key, messages):
         if "Team underwriting sheet (archived)" in reference and not re.search(
             r"\b(?:latest|current|updated|naye|nayi|taaza|maujooda)\b", result, re.I
         ):
+            if "|" in result.splitlines()[-1]:
+                result += "\n\n"
             result += (" Aaj ka rule is plan aur state ki nayi guide se check karein."
                        if language == "Roman Urdu" else " Check the latest guide for this plan and state.")
         return result + ("\n\nReference:" + reference if reference else "")
@@ -215,7 +217,7 @@ def ask_groq(key, messages):
         return 'Say: "Understood. Thank you for your time. Goodbye."'
     # Pure style edits use the prior answer and its reference, not a new topic search.
     last_answer = next((m["content"] for m in reversed(messages[:-1]) if m["role"] == "assistant"), "")
-    edit_only = re.fullmatch(r"(?:\b(?:now|please|plz|can|could|you|u|make|give|me|put|write|explain|say|that|this|it|again|same|answer|in|into|as|a|the|just|only|and|use|using|words?|language|easy|easier|simple|simpler|simplify|short|shorter|bullets?|points?|numbered|steps?|lines?|sentences?|one|two|three|four|five|\d+|english|roman|urdu|isko|isey|ye|yeh|aur|asaan|asan|asani|alfaz|alfaaz|mein|main|mai|me|batao|samjhao|likho|karo|do|dein|krdo)\b[\s,.?!-]*)+", query.strip())
+    edit_only = re.fullmatch(r"(?:\b(?:now|please|plz|can|could|you|u|make|give|me|put|write|explain|say|that|this|it|again|same|answer|in|into|as|a|the|just|only|and|use|using|words?|language|easy|easier|simple|simpler|simplify|short|shorter|tables?|tabular|form|ki|kiya|dikhao|bullets?|points?|numbered|steps?|lines?|sentences?|one|two|three|four|five|\d+|english|roman|urdu|isko|isey|ye|yeh|aur|asaan|asan|asani|alfaz|alfaaz|mein|main|mai|me|batao|samjhao|likho|karo|do|dein|krdo)\b[\s,.?!-]*)+", query.strip())
     if style and last_answer and edit_only:
         return present(last_answer)
     return model_reply(key, messages, language, previous_users, query, matches, evidence_prompt(matches))
@@ -244,6 +246,11 @@ For a clarification, ask the question and stop.
 Follow the user's requested format ahead of default length. For points, put one idea per line,
 starting with a bullet or a number. If a count is given, use that exact count, with no introduction
 or closing paragraph. For easy words, use everyday language and explain unfamiliar terms.
+When asked for a table, use a Markdown table with a header, a separator row using at least
+three dashes per column, and one row per item. Keep references outside the table.
+When someone says the explanation was confusing, use different everyday wording and one
+concrete example if helpful. If it is unclear what the caller means, give the agent one
+focused question to ask. Do not invent a plan detail to fill a table cell or a gap.
 For one spoken line, give just the words the agent can say. For a follow-up edit, rewrite the
 previous answer itself, keeping the same meaning, qualifications and requested language.
 Use **bold** when requested.
@@ -252,7 +259,7 @@ If the user requests a summary, give it directly. If an action needs the insurer
 explain the specific limitation and next step naturally in the answer.
 Avoid unsupported sales claims about cost, approvals or guaranteed benefits."""
     if avoid_dashes:
-        format_rule += " Use no hyphen or dash punctuation anywhere. Write ranges with words and lists with numbers."
+        format_rule += " Use words for ranges and numbers for lists. Keep Markdown table separators intact."
     messages = [{**messages[0], "content": messages[0]["content"] + "\n" + format_rule
                  + "\n" + guidance}, *messages[1:]]
     payload = {"model": MODEL, "messages": messages, "reasoning_effort": "low",
@@ -280,7 +287,8 @@ Avoid unsupported sales claims about cost, approvals or guaranteed benefits."""
         answer = re.sub(r"(?<=\d)\s*[-–—]\s*(?=\d)", " se " if language == "Roman Urdu" else " to ", answer)
         answer = re.sub(r"(?m)^\s*[-–—]\s+", "", answer)
         answer = re.sub(r"\s*[—–]\s*", ", ", answer)
-        answer = re.sub(r"[-‐‑‒]", " ", answer)
+        answer = "\n".join(line if "|" in line and re.fullmatch(r"[\s|:\-]+", line)
+                           else re.sub(r"[-‐‑‒]", " ", line) for line in answer.split("\n"))
     # Provider-generated self-identifications must use the application's public name.
     if re.search(r"\b(?:chat\s*gpt|gpt(?:[-\s]?\d+)?|groq|openai)\b", answer, re.I):
         if language == "Roman Urdu":
