@@ -153,6 +153,11 @@ def ask_groq(key, messages):
                          "unless explicitly documented.")
         context = [*messages[:-1], {"role": "assistant", "content": body}, messages[-1]]
         result = model_reply(key, context, language, previous_users, query, [], guidance)
+        if "Team underwriting sheet (archived)" in reference and not re.search(
+            r"\b(?:latest|current|updated|naye|nayi|taaza|maujooda)\b", result, re.I
+        ):
+            result += (" Aaj ka rule is plan aur state ki nayi guide se check karein."
+                       if language == "Roman Urdu" else " Check the latest guide for this plan and state.")
         return result + ("\n\nReference:" + reference if reference else "")
 
     team_reply = team_answer(query, previous, language == "Roman Urdu")
