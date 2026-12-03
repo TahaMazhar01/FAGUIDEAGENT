@@ -8,6 +8,7 @@ from pathlib import Path
 import requests
 from core.carrier_markets import conversation_scope, directory_answer
 from core.team_underwriting import team_answer
+from core.practice import practice_reply
 from core.final_expense_rag import attach_sources, evidence_prompt, retrieve
 
 
@@ -181,6 +182,9 @@ def ask_groq(key, messages):
     language = reply_language(messages)
     previous_users = [m["content"].strip().lower().strip("?.! ") for m in messages[:-1] if m["role"] == "user"]
     previous = previous_users[-1] if previous_users else ""
+    practice = practice_reply(key, ENDPOINT, MODEL, messages, language == "Roman Urdu")
+    if practice is not None:
+        return practice
     stop = stop_contact_reply(query, language == "Roman Urdu")
     if stop:
         return stop
