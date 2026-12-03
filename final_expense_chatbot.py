@@ -145,6 +145,12 @@ def ask_groq(key, messages):
                     "Use it as the only factual source. Keep approval limits, conditions and any "
                     "verbatim approved wording intact. Keep within the Final Expense scope. "
                     "The app attaches its reference separately.")
+        if "Team underwriting sheet (archived)" in reference:
+            guidance += (" Attribute the rules to the old team sheet in past tense. Keep its instruction "
+                         "to check the latest plan and state rules within the final requested point. "
+                         "Translate frequencies exactly: 'more than once a week' means "
+                         "'hafte mein ek baar se zyada'. Do not introduce a severity such as mild "
+                         "unless explicitly documented.")
         context = [*messages[:-1], {"role": "assistant", "content": body}, messages[-1]]
         result = model_reply(key, context, language, previous_users, query, [], guidance)
         return result + ("\n\nReference:" + reference if reference else "")
