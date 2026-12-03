@@ -10,7 +10,20 @@ function append(role, content) {
   box.className = "turn " + role;
   const name = document.createElement("strong");
   name.textContent = role === "user" ? "You" : "Bali Agent";
-  box.append(name, document.createTextNode(content));
+  box.append(name);
+  if (role === "assistant") {
+    const parts = content.replace(/^\s*[-*] /gm, "• ").split(/\*\*([^*\n]+)\*\*/);
+    parts.forEach((part, index) => {
+      if (index % 2 === 0) box.append(document.createTextNode(part));
+      else {
+        const bold = document.createElement("b");
+        bold.textContent = part;
+        box.append(bold);
+      }
+    });
+  } else {
+    box.append(document.createTextNode(content));
+  }
   conversation.append(box);
   conversation.scrollTop = conversation.scrollHeight;
   return box;

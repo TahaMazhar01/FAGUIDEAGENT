@@ -135,13 +135,27 @@ def ask_groq(key, messages):
     language = reply_language(messages)
     previous_users = [m["content"].strip().lower().strip("?.! ") for m in messages[:-1] if m["role"] == "user"]
     previous = previous_users[-1] if previous_users else ""
+    style = re.search(r"\b(points?|bullets?|numbered|steps?|simpl\w*|eas(?:y|ier)|aas[ae]n|as[ae]n|alfaaz|alfaz|short(?:er)?|one.line|lines?|sentences?|paragraphs?|bold|rephrase|rewrite|summari[sz]e|detail(?:ed)?|examples?)\b", query)
+
+    def present(answer):
+        if not style:
+            return answer
+        body, _, reference = answer.partition("\n\nReference:")
+        guidance = ("Rewrite the preceding assistant answer in the user's requested format. "
+                    "Use it as the only factual source. Keep approval limits, conditions and any "
+                    "verbatim approved wording intact. Keep within the Final Expense scope. "
+                    "The app attaches its reference separately.")
+        context = [*messages[:-1], {"role": "assistant", "content": body}, messages[-1]]
+        result = model_reply(key, context, language, previous_users, query, [], guidance)
+        return result + ("\n\nReference:" + reference if reference else "")
+
     team_reply = team_answer(query, previous, language == "Roman Urdu")
     if team_reply:
-        return team_reply
+        return present(team_reply)
     markets, carriers = conversation_scope(query, previous)
     local_answer = directory_answer(query, markets, carriers, language == "Roman Urdu")
     if local_answer:
-        return local_answer
+        return present(local_answer)
     matches = retrieve(query, previous)
     if matches and matches[0][1]["topic"].startswith("Late missed premium") and re.search(
         r"\b(band|active|cancelled|canceled|lapsed|terminated|covered|in force)\b", query
@@ -154,12 +168,12 @@ def ask_groq(key, messages):
                   "A missed payment alone does not tell us whether your coverage is still active. "
                   "Check the due date and grace period in your policy, then ask the insurer to confirm "
                   "your current status and payment deadline. [S1]")
-        return attach_sources(answer, matches)
+        return present(attach_sources(answer, matches))
     # Let retrieval handle named products and states rather than returning the generic definition.
     specific = re.search(r"\b(elco|silver eagle|gerber|fidelity|rapidecision|carrier|state|form|texas|dakota)\b", query)
     verified_reply = None if specific or markets or carriers else benefit_explanation(query, previous_users, language)
     if verified_reply:
-        return verified_reply
+        return present(verified_reply)
     if not previous_users and query.strip("?.! ") == "who":
         return "Do you mean who I am?"
     identity = re.fullmatch(r"(?:who (?:are|r) (?:you|u)|(?:tum|aap|ap) (?:kaun|kon) (?:ho|hain)|are you (?:chatgpt|groq|gpt))[?.! ]*", query)
@@ -188,6 +202,15 @@ def ask_groq(key, messages):
         if language == "Roman Urdu":
             return 'Kahein: "Ji, samajh gaya. Aap ke waqt ka shukriya. Allah hafiz."'
         return 'Say: "Understood. Thank you for your time. Goodbye."'
+    # Pure style edits use the prior answer and its reference, not a new topic search.
+    last_answer = next((m["content"] for m in reversed(messages[:-1]) if m["role"] == "assistant"), "")
+    edit_only = re.fullmatch(r"(?:\b(?:now|please|plz|can|could|you|u|make|give|me|put|write|explain|say|that|this|it|again|same|answer|in|into|as|a|the|just|only|and|use|using|words?|language|easy|easier|simple|simpler|simplify|short|shorter|bullets?|points?|numbered|steps?|lines?|sentences?|one|two|three|four|five|\d+|english|roman|urdu|isko|isey|ye|yeh|aur|asaan|asan|asani|alfaz|alfaaz|mein|main|mai|me|batao|samjhao|likho|karo|do|dein|krdo)\b[\s,.?!-]*)+", query.strip())
+    if style and last_answer and edit_only:
+        return present(last_answer)
+    return model_reply(key, messages, language, previous_users, query, matches, evidence_prompt(matches))
+
+
+def model_reply(key, messages, language, previous_users, query, matches, guidance):
     if language:
         rule = ("Write every word in English." if language == "English"
                 else "Use simple, everyday Roman Urdu.")
@@ -207,7 +230,12 @@ explain it beside the term: a beneficiary is the person who gets the money. Keep
 exceptions, product names and source references accurate. For a live call, give the agent a
 short line they can actually say when asked. Give only the reply the user needs.
 For a clarification, ask the question and stop.
-For an edit or resend, deliver the revised content itself. Use **bold** when requested.
+Follow the user's requested format ahead of default length. For points, put one idea per line,
+starting with a bullet or a number. If a count is given, use that exact count, with no introduction
+or closing paragraph. For easy words, use everyday language and explain unfamiliar terms.
+For one spoken line, give just the words the agent can say. For a follow-up edit, rewrite the
+previous answer itself, keeping the same meaning, qualifications and requested language.
+Use **bold** when requested.
 Do not append a summary, status label, or a description of what you just said.
 If the user requests a summary, give it directly. If an action needs the insurer,
 explain the specific limitation and next step naturally in the answer.
@@ -215,7 +243,7 @@ Avoid unsupported sales claims about cost, approvals or guaranteed benefits."""
     if avoid_dashes:
         format_rule += " Use no hyphen or dash punctuation anywhere. Write ranges with words and lists with numbers."
     messages = [{**messages[0], "content": messages[0]["content"] + "\n" + format_rule
-                 + "\n" + evidence_prompt(matches)}, *messages[1:]]
+                 + "\n" + guidance}, *messages[1:]]
     payload = {"model": MODEL, "messages": messages, "reasoning_effort": "low",
                "temperature": 0.2, "max_completion_tokens": 1600}
     for attempt in range(2):
