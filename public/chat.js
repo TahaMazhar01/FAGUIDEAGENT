@@ -24,7 +24,7 @@ function renderAnswer(box, content) {
   for (let i = 0; i < lines.length; i++) {
     const headers = cells(lines[i]);
     const dividers = cells(lines[i + 1] || "");
-    if (headers.length > 1 && headers.length === dividers.length &&
+    if (lines[i].includes("|") && headers.length === dividers.length &&
         dividers.every(cell => /^:?-{3,}:?$/.test(cell))) {
       const scroll = document.createElement("div");
       scroll.className = "table-scroll";
@@ -38,7 +38,7 @@ function renderAnswer(box, content) {
       }
       const body = table.createTBody();
       i++;
-      while (i + 1 < lines.length && cells(lines[i + 1]).length === headers.length) {
+      while (i + 1 < lines.length && lines[i + 1].includes("|") && cells(lines[i + 1]).length === headers.length) {
         const row = body.insertRow();
         for (const value of cells(lines[++i])) inlineText(row.insertCell(), value);
       }
