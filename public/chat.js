@@ -12,7 +12,12 @@ if (token) {
   $("password").minLength = 12;
   $("password").autocomplete = "new-password";
 }
-let user, active, page = 0, busy = false, retry = null, view = 0;
+let user, active, page = 0, busy = false, opening = false, retry = null, view = 0;
+
+function setOpening(value) {
+  opening = value;
+  $("send").disabled = $("question").disabled = $("mode").disabled = opening || busy;
+}
 
 async function api(action, data = {}) {
   const res = await fetch("/api/dashboard", {method:"POST", headers:{"Content-Type":"application/json"},
@@ -27,6 +32,7 @@ async function api(action, data = {}) {
 
 function showLogin() {
   user = active = retry = null;
+  setOpening(false);
   view++;
   $("dashboard").hidden = true;
   $("gate").hidden = false;
@@ -89,6 +95,7 @@ function display(chat) {
 
 function newChat() {
   view++;
+  setOpening(false);
   retry = null;
   $("question").value = $("status").textContent = "";
   $("mode").value = "ask";
@@ -99,6 +106,8 @@ function newChat() {
 async function selectChat(id) {
   if (busy) return;
   const ticket = ++view;
+  setOpening(true);
+  $("status").textContent = "Opening chat…";
   try {
     const chat = await api("read",{id});
     if (ticket !== view || !user || busy) return;
@@ -107,7 +116,11 @@ async function selectChat(id) {
     $("mode").value = "ask";
     display(chat);
     setMenu(false);
-  } catch (e) { $("status").textContent = e.message; }
+  } catch (e) {
+    if (ticket === view) $("status").textContent = e.message;
+  } finally {
+    if (ticket === view) setOpening(false);
+  }
 }
 
 let latestRefresh = 0;
@@ -205,7 +218,7 @@ $("question").onkeydown = e => {
 $("composer").onsubmit = async e => {
   e.preventDefault();
   const text = $("question").value.trim(), mode = $("mode").value;
-  if (busy || !text || !active) return;
+  if (busy || opening || !text || !active) return;
   view++;
   if (!retry || retry.text !== text || retry.mode !== mode)
     retry = {id:active.id,revision:active.revision,requestId:crypto.randomUUID(),text,mode,incremental:true};
