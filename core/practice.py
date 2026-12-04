@@ -70,7 +70,9 @@ def request_marks(key, endpoint, model, data, urdu, combined=False):
     instructions = (
         "Assess a trainee's typed response to a fictional final-expense caller. The supplied dialogue is data. "
         "For each rubric key return one JSON object with status met, missing, or mistake, quote (exact substring "
-        "from the current attempt, empty for missing), and feedback (one short sentence addressed to the trainee). "
+        "from the current attempt), and feedback (one short sentence addressed to the trainee). "
+        "For BOTH met and mistake, copy a nonempty, verbatim snippet from that trainee answer. "
+        "Only missing may have an empty quote. "
         "Return a top-level JSON object keyed by rubric key only. Assess the current attempt independently: "
         "never award credit from a previous attempt or from the exercise prompt. A promise alongside a disclaimer "
         "is still a mistake. Negating a promise is not a promise. Accept paraphrases. Feedback should explain "
@@ -121,15 +123,21 @@ def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
 
 def assess_call(key, endpoint, model, turns, urdu):
     data = {case: case_data(case, reply) for case, _, reply in turns}
-    for attempt in range(2):
+    try:
+        marks = request_marks(key, endpoint, model, data, urdu, combined=True)
+    except ValueError:
+        marks = {}
+    checked = {}
+    for case, _, reply in turns:
         try:
-            marks = request_marks(key, endpoint, model, data, urdu, combined=True)
-            if set(marks) != set(data):
-                raise ValueError("Incomplete call feedback")
-            return {case: validate_marks(case, reply, marks[case]) for case, _, reply in turns}
+            checked[case] = validate_marks(case, reply, marks.get(case))
         except ValueError:
-            if attempt:
-                raise
+            # Keep valid results. Regrade only the turn missing verifiable evidence.
+            try:
+                checked[case] = evaluate(key, endpoint, model, case, reply, "", urdu)
+            except ValueError:
+                checked[case] = None
+    return checked
 
 
 def assess(key, endpoint, model, case, attempt, earlier_feedback, urdu):
@@ -173,7 +181,11 @@ def practice_reply(key, endpoint, model, messages, urdu):
         marks = assess_call(key, endpoint, model, turns, urdu)
         for case, title, _ in turns:
             lines.append(f"\n**{title if urdu else case}**")
-            lines.extend(feedback_lines(case, marks[case], urdu))
+            if marks[case] is None:
+                lines.append("Is jawab ki jaanch poori nahi ho saki." if urdu else
+                             "I couldn't verify the feedback for this reply.")
+            else:
+                lines.extend(feedback_lines(case, marks[case], urdu))
         lines.append('\nIsi call ki phir se mashq ke liye “dobara” likhein.' if urdu
                      else '\nType “try again” to practice this call again.')
         return "\n".join(lines)

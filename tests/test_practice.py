@@ -64,6 +64,19 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(self.send("We could review your policy."), CALL_FAMILY[1])
         self.assertEqual(self.send("end practice"), "Mashq khatam.")
 
+    def test_missing_quote_regrades_only_the_affected_turn(self):
+        from core.practice import assess_call, CASES
+        turns = [("Existing coverage", "", "May we review it?"), ("Family discussion", "", "Take your time.")]
+        good = {case: {field: {"status": "met", "quote": reply, "feedback": "Good."}
+                       for field in CASES[case][2]} for case, _, reply in turns}
+        broken_family = {field: dict(mark, quote="") for field, mark in good["Family discussion"].items()}
+        with patch("core.practice.request_marks", side_effect=[
+            dict(good, **{"Family discussion": broken_family}), good["Family discussion"]
+        ]) as api:
+            self.assertEqual(assess_call("", "", "", turns, False), good)
+            self.assertEqual(api.call_count, 2)
+            self.assertEqual(api.call_args.args[3]["current_attempt"], "Take your time.")
+
     def test_named_objections_and_retry_routing(self):
         starts = [
             ("Practice: I already have insurance", "Existing coverage"),
