@@ -185,6 +185,11 @@ def ask_groq(key, messages):
     practice = practice_reply(key, ENDPOINT, MODEL, messages, language == "Roman Urdu")
     if practice is not None:
         return practice
+    greeting = query.strip(" \t\n.!?")
+    if greeting in {"hi", "hy", "hey", "hello"}:
+        return "Hi!"
+    if greeting in {"salam", "salaam", "assalam o alaikum", "assalamu alaikum"}:
+        return "Wa alaikum assalam!"
     stop = stop_contact_reply(query, language == "Roman Urdu")
     if stop:
         return stop

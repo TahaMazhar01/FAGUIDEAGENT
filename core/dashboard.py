@@ -6,8 +6,10 @@ import os
 import re
 import secrets
 import ssl
-from contextlib import contextmanager
+from contextlib import closing, contextmanager, suppress
 from http.cookies import SimpleCookie
+from queue import Empty, Full, LifoQueue
+from time import monotonic
 from urllib.parse import unquote, urlsplit
 from uuid import UUID
 
@@ -15,6 +17,7 @@ import pg8000.dbapi
 from final_expense_chatbot import INSTRUCTIONS, ask_groq
 
 COOKIE = "__Host-bali_session"
+_idle = LifoQueue(maxsize=4)
 
 
 class Problem(Exception):
@@ -23,10 +26,9 @@ class Problem(Exception):
         self.status = status
 
 
-@contextmanager
-def transaction():
-    url = urlsplit(os.environ["DATABASE_URL"])
-    db = pg8000.dbapi.connect(
+def connect(dsn):
+    url = urlsplit(dsn)
+    return pg8000.dbapi.connect(
         user=unquote(url.username),
         password=unquote(url.password),
         host=url.hostname,
@@ -35,10 +37,39 @@ def transaction():
         ssl_context=ssl.create_default_context(),
         timeout=12,
     )
+
+
+@contextmanager
+def transaction():
+    dsn = os.environ["DATABASE_URL"]
+    db = None
     try:
-        yield db.cursor()
+        saved_dsn, last_used, cached = _idle.get_nowait()
+    except Empty:
+        pass
+    else:
+        if saved_dsn == dsn and monotonic() - last_used < 60:
+            try:
+                with closing(cached.cursor()) as probe:
+                    probe.execute("SELECT 1")
+                db = cached
+            except (pg8000.dbapi.Error, OSError):
+                pass
+        if db is None:
+            with suppress(pg8000.dbapi.Error, OSError):
+                cached.close()
+    if db is None:
+        db = connect(dsn)
+    try:
+        with closing(db.cursor()) as cur:
+            yield cur
         db.commit()
-    finally:
+    except BaseException:
+        db.close()
+        raise
+    try:
+        _idle.put_nowait((dsn, monotonic(), db))
+    except Full:
         db.close()
 
 
@@ -145,14 +176,14 @@ def thread(cur, user, chat_id):
     return row
 
 
-def read_chat(cur, user, chat_id):
-    owner, title, revision = thread(cur, user, chat_id)
+def read_chat(cur, user, chat_id, after=None, metadata=None):
+    owner, title, revision = metadata or thread(cur, user, chat_id)
     cur.execute(
         "SELECT author,role,question,answer FROM turns JOIN members ON username=author "
-        "WHERE chat_id=%s AND seq<=%s ORDER BY seq",
-        (chat_id, revision),
+        "WHERE chat_id=%s AND seq>%s AND seq<=%s ORDER BY seq",
+        (chat_id, after or 0, revision),
     )
-    return dict(
+    result = dict(
         id=chat_id,
         owner=owner,
         title=title,
@@ -161,6 +192,9 @@ def read_chat(cur, user, chat_id):
             dict(author=a, role=r, text=q, answer=b) for a, r, q, b in cur.fetchall()
         ],
     )
+    if after is not None:
+        result["afterRevision"] = after
+    return result
 
 
 def listed(cur, user, page):
@@ -192,32 +226,34 @@ def send_message(headers, data):
         raise Problem(400, "Enter a message of up to 3,000 characters.")
     text = text.strip()
     note = data.get("mode") == "reply"
+    after = revision if data.get("incremental") is True else None
     with transaction() as cur:
         user = identity(cur, headers)
         if note and user[1] != "lead":
             raise Problem(403, "Only a team lead can send a team reply.")
-        cur.execute("SELECT 1 FROM chats WHERE id=%s", (chat_id,))
-        if cur.fetchone() or revision:
-            _, _, current = thread(cur, user, chat_id)
-        else:
-            current = 0
         cur.execute(
-            "SELECT author FROM turns WHERE chat_id=%s AND request_id=%s",
-            (chat_id, request_id),
+            "SELECT owner,revision,EXISTS(SELECT 1 FROM turns WHERE chat_id=chats.id "
+            "AND request_id=%s AND author=%s) FROM chats WHERE id=%s",
+            (request_id, user[0], chat_id),
         )
-        prior = cur.fetchone()
-        if prior and prior[0] == user[0]:
-            return read_chat(cur, user, chat_id)
+        row = cur.fetchone()
+        if (not row and revision) or (row and row[0] != user[0] and user[1] != "lead"):
+            raise Problem(404, "Chat not found.")
+        current = row[1] if row else 0
+        if row and row[2]:
+            return read_chat(cur, user, chat_id, after if revision <= current else None)
         if revision != current:
             raise Problem(
                 409, "A new reply arrived. Review the chat before sending again."
             )
-        cur.execute(
-            "SELECT question,answer FROM turns WHERE chat_id=%s AND answer IS NOT NULL "
-            "ORDER BY seq DESC LIMIT 7",
-            (chat_id,),
-        )
-        history = list(reversed(cur.fetchall()))
+        history = []
+        if current and not note:
+            cur.execute(
+                "SELECT question,answer FROM turns WHERE chat_id=%s AND seq<=%s AND answer IS NOT NULL "
+                "ORDER BY seq DESC LIMIT 7",
+                (chat_id, current),
+            )
+            history = list(reversed(cur.fetchall()))
     answer = None
     if not note:
         messages = [dict(role="system", content=INSTRUCTIONS)]
@@ -237,17 +273,28 @@ def send_message(headers, data):
                 "INSERT INTO chats (id,owner,title) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
                 (chat_id, user[0], text[:84]),
             )
-        thread(cur, user, chat_id)
         cur.execute(
             "UPDATE chats SET revision=revision+1,updated=now() "
-            "WHERE id=%s AND revision=%s AND (owner=%s OR %s='lead') RETURNING revision",
+            "WHERE id=%s AND revision=%s AND (owner=%s OR %s='lead') RETURNING owner,title,revision",
             (chat_id, revision, user[0], user[1]),
         )
-        if cur.fetchone():
+        metadata = cur.fetchone()
+        if metadata:
             cur.execute(
                 "INSERT INTO turns VALUES (%s,%s,%s,%s,%s,%s)",
                 (chat_id, revision + 1, request_id, user[0], text, answer),
             )
+            if after is not None:
+                return dict(
+                    id=chat_id,
+                    owner=metadata[0],
+                    title=metadata[1],
+                    revision=metadata[2],
+                    afterRevision=after,
+                    turns=[
+                        dict(author=user[0], role=user[1], text=text, answer=answer)
+                    ],
+                )
         else:
             cur.execute(
                 "SELECT 1 FROM turns WHERE chat_id=%s AND request_id=%s AND author=%s",
@@ -257,7 +304,7 @@ def send_message(headers, data):
                 raise Problem(
                     409, "A new reply arrived. Review the chat before sending again."
                 )
-        return read_chat(cur, user, chat_id)
+        return read_chat(cur, user, chat_id, after, metadata)
 
 
 def dispatch(headers, data, ip):

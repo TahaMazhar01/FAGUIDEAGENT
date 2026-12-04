@@ -17,10 +17,10 @@ let user, active, page = 0, busy = false, retry = null, view = 0;
 async function api(action, data = {}) {
   const res = await fetch("/api/dashboard", {method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify({action, ...data})});
-  const result = await res.json();
+  const result = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && user) showLogin();
-    throw Object.assign(new Error(result.error || "Request failed."), {status:res.status});
+    throw Object.assign(new Error(result.error || "The dashboard could not respond. Please try again."), {status:res.status});
   }
   return result;
 }
@@ -59,14 +59,25 @@ function bubble(label, text, style, ai = false) {
     box.append(document.createTextNode(text));
   }
   $("chat").append(box);
+  return box;
 }
 
 function display(chat) {
-  active = chat;
+  const appendOnly = chat.afterRevision !== undefined;
+  let turns = chat.turns;
+  if (appendOnly) {
+    if (active?.id !== chat.id || active.revision < chat.afterRevision)
+      throw new Error("Refresh the chat to see the latest reply.");
+    if (active.revision >= chat.revision) return;
+    turns = turns.slice(active.revision - chat.afterRevision);
+    active = {...chat, turns:active.turns.concat(turns)};
+  } else {
+    active = chat;
+  }
   $("title").textContent = chat.title || "New conversation";
   $("owner").textContent = chat.owner ? "Started by " + chat.owner : "";
-  $("chat").replaceChildren();
-  for (const turn of chat.turns) {
+  if (!appendOnly) $("chat").replaceChildren();
+  for (const turn of turns) {
     const note = turn.answer === null;
     const who = turn.author === user.username ? "You" : turn.author;
     bubble(who + (turn.role === "lead" ? " · Team lead" : ""),turn.text,note ? "lead-note" : "user");
@@ -90,19 +101,21 @@ async function selectChat(id) {
   const ticket = ++view;
   try {
     const chat = await api("read",{id});
-    if (ticket !== view || !user) return;
+    if (ticket !== view || !user || busy) return;
     retry = null;
     $("question").value = $("status").textContent = "";
-    $("mode").value = user.role === "lead" && chat.owner !== user.username ? "reply" : "ask";
+    $("mode").value = "ask";
     display(chat);
     setMenu(false);
   } catch (e) { $("status").textContent = e.message; }
 }
 
+let latestRefresh = 0;
 async function refresh() {
+  const generation = ++latestRefresh;
   const ticket = view, wantedPage = page;
   const data = await api("list",{page});
-  if (ticket !== view || wantedPage !== page) return;
+  if (generation !== latestRefresh || ticket !== view || wantedPage !== page) return;
   user = data;
   $("member").textContent = data.username;
   const lead = data.role === "lead";
@@ -126,9 +139,10 @@ async function refresh() {
   $("pages").hidden = page === 0 && !data.more;
   $("prev").disabled = page === 0;
   $("next").disabled = !data.more;
-  if (active?.revision && !busy) {
+  const listed = data.chats.find(chat => chat.id === active?.id);
+  if (active?.revision && !busy && (!listed || listed.revision > active.revision)) {
     const id = active.id, chat = await api("read",{id});
-    if (ticket === view && !busy && active?.id === id && chat.revision > active.revision) display(chat);
+    if (generation === latestRefresh && ticket === view && !busy && active?.id === id && chat.revision > active.revision) display(chat);
   }
 }
 
@@ -192,18 +206,24 @@ $("composer").onsubmit = async e => {
   e.preventDefault();
   const text = $("question").value.trim(), mode = $("mode").value;
   if (busy || !text || !active) return;
+  view++;
   if (!retry || retry.text !== text || retry.mode !== mode)
-    retry = {id:active.id,revision:active.revision,requestId:crypto.randomUUID(),text,mode};
+    retry = {id:active.id,revision:active.revision,requestId:crypto.randomUUID(),text,mode,incremental:true};
   busy = $("send").disabled = $("new-chat").disabled = $("question").disabled = $("mode").disabled = true;
+  const pending = bubble(user.role === "lead" ? "You · Team lead" : "You",text,mode === "reply" ? "lead-note" : "user");
+  $("chat").scrollTop = $("chat").scrollHeight;
+  $("question").value = "";
   $("status").textContent = mode === "reply" ? "Sending…" : "Bali Agent is replying…";
   try {
     const chat = await api("send",retry);
+    pending.remove();
     display(chat);
     retry = null;
     $("question").value = $("status").textContent = "";
     page = 0;
-    await refresh();
   } catch (err) {
+    pending.remove();
+    if (user) $("question").value = text;
     $("status").textContent = err.message;
     if (err.status === 409) {
       retry = null;
@@ -214,5 +234,6 @@ $("composer").onsubmit = async e => {
     busy = $("send").disabled = $("new-chat").disabled = $("question").disabled = $("mode").disabled = false;
     $("question").focus();
   }
+  if (!retry && user) update();
 };
 if (!token) enter().catch(e => { if (e.status !== 401) $("login-msg").textContent = e.message; });

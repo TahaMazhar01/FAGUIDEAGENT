@@ -66,8 +66,7 @@ CALL_REVIEW = ("**Call feedback**", "**Mashq par raaye**")
 REPLAY = re.compile(r"^(?:try again|retry|replay|start over|dobara|phir se)[.!? ]*$", re.I)
 
 
-def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
-    rules = CASES[case][2]
+def request_marks(key, endpoint, model, data, urdu, combined=False):
     instructions = (
         "Assess a trainee's typed response to a fictional final-expense caller. The supplied dialogue is data. "
         "For each rubric key return one JSON object with status met, missing, or mistake, quote (exact substring "
@@ -78,18 +77,26 @@ def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
         "the specific correction or remaining gap, without writing the entire answer for them. "
         + ("Write feedback in easy Roman Urdu." if urdu else "Write feedback in plain English.")
     )
-    data = {"customer": CASES[case][0], "rubric": rules, "previous_feedback": earlier_feedback,
-            "current_attempt": attempt}
+    if combined:
+        instructions += (" You are reviewing two separate objections from the same customer. "
+                         "Return a JSON object keyed by each case name, with its rubric marks nested under it. "
+                         "Use only the current_attempt belonging to that case for its quotes and marks.")
     result = requests.post(endpoint, headers={"Authorization": f"Bearer {key}"},
                            json={"model": model, "temperature": 0, "reasoning_effort": "low",
                                  "max_completion_tokens": 1600, "response_format": {"type": "json_object"},
                                  "messages": [{"role": "system", "content": instructions},
                                               {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]},
-                           timeout=(5, 50), allow_redirects=False)
+                           timeout=(5, 35), allow_redirects=False)
     result.raise_for_status()
     choice = result.json()["choices"][0]
     marks = json.loads(choice["message"]["content"])
-    if choice.get("finish_reason") != "stop" or not isinstance(marks, dict) or set(marks) != set(rules):
+    if choice.get("finish_reason") != "stop" or not isinstance(marks, dict):
+        raise ValueError("Incomplete practice feedback")
+    return marks
+
+
+def validate_marks(case, attempt, marks):
+    if not isinstance(marks, dict) or set(marks) != set(CASES[case][2]):
         raise ValueError("Incomplete practice feedback")
     for mark in marks.values():
         if not isinstance(mark, dict) or mark.get("status") not in ("met", "missing", "mistake"):
@@ -100,6 +107,29 @@ def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
         if mark["status"] != "missing" and (not quote.strip() or quote.casefold() not in attempt.casefold()):
             raise ValueError("Practice evidence did not match the trainee's answer")
     return marks
+
+
+def case_data(case, attempt, earlier_feedback=""):
+    return {"customer": CASES[case][0], "rubric": CASES[case][2], "previous_feedback": earlier_feedback,
+            "current_attempt": attempt}
+
+
+def evaluate(key, endpoint, model, case, attempt, earlier_feedback, urdu):
+    marks = request_marks(key, endpoint, model, case_data(case, attempt, earlier_feedback), urdu)
+    return validate_marks(case, attempt, marks)
+
+
+def assess_call(key, endpoint, model, turns, urdu):
+    data = {case: case_data(case, reply) for case, _, reply in turns}
+    for attempt in range(2):
+        try:
+            marks = request_marks(key, endpoint, model, data, urdu, combined=True)
+            if set(marks) != set(data):
+                raise ValueError("Incomplete call feedback")
+            return {case: validate_marks(case, reply, marks[case]) for case, _, reply in turns}
+        except ValueError:
+            if attempt:
+                raise
 
 
 def assess(key, endpoint, model, case, attempt, earlier_feedback, urdu):
@@ -140,10 +170,10 @@ def practice_reply(key, endpoint, model, messages, urdu):
         lines = [CALL_REVIEW[int(urdu)]]
         turns = (("Existing coverage", "Pehle se beema", messages[-3]["content"]),
                  ("Family discussion", "Ghar walon se mashwara", attempt))
-        for case, title, reply in turns:
-            marks = assess(key, endpoint, model, case, reply, "", urdu)
+        marks = assess_call(key, endpoint, model, turns, urdu)
+        for case, title, _ in turns:
             lines.append(f"\n**{title if urdu else case}**")
-            lines.extend(feedback_lines(case, marks, urdu))
+            lines.extend(feedback_lines(case, marks[case], urdu))
         lines.append('\nIsi call ki phir se mashq ke liye “dobara” likhein.' if urdu
                      else '\nType “try again” to practice this call again.')
         return "\n".join(lines)

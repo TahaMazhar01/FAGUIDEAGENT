@@ -75,6 +75,23 @@ class DashboardAccessTests(unittest.TestCase):
             self.call("send", trainee, **reply)
         self.assertEqual(error.exception.status, 403)
         self.call("send", lead, **reply)
+        delta, _ = self.call("send", lead, **dict(reply, incremental=True))
+        self.assertEqual(delta["afterRevision"], 1)
+        self.assertEqual([turn["text"] for turn in delta["turns"]], [reply["text"]])
+        with patch.dict(os.environ, GROQ_API_KEY="test"):
+            greeting, _ = self.call(
+                "send",
+                trainee,
+                **dict(
+                    message,
+                    requestId=str(uuid4()),
+                    text="end practice",
+                    revision=2,
+                    incremental=True,
+                )
+            )
+        self.assertEqual(greeting["revision"], 3)
+        self.assertEqual(len(greeting["turns"]), 1)
         final, _ = self.call("read", trainee, id=message["id"])
         self.assertEqual(final["turns"][1]["author"], self.lead)
         self.assertIsNone(final["turns"][1]["answer"])

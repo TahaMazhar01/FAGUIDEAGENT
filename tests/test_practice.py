@@ -40,17 +40,19 @@ class PracticeTests(unittest.TestCase):
         first = "Mera plan lein."
         second = "Take your time."
 
-        def assess(key, endpoint, model, case, attempt, earlier, urdu):
+        def grade(key, endpoint, model, data, urdu, combined):
             self.assertFalse(urdu)
-            status = "mistake" if case == "Existing coverage" else "met"
-            return {field: {"status": status, "quote": attempt, "feedback": field}
-                    for field in CASES[case][2]}
+            self.assertTrue(combined)
+            return {case: {field: {"status": "mistake" if case == "Existing coverage" else "met",
+                                   "quote": entry["current_attempt"], "feedback": field}
+                           for field in CASES[case][2]} for case, entry in data.items()}
 
-        with patch("core.practice.evaluate", side_effect=assess) as judge:
+        with patch("core.practice.request_marks", side_effect=grade) as judge:
             self.assertEqual(self.send(first), CALL_FAMILY[0])
             judge.assert_not_called()
             review = self.send(second)
-            self.assertEqual([(c.args[3], c.args[4]) for c in judge.call_args_list],
+            judge.assert_called_once()
+            self.assertEqual([(c, entry["current_attempt"]) for c, entry in judge.call_args.args[3].items()],
                              [("Existing coverage", first), ("Family discussion", second)])
         self.assertIn(f"**Revise:** “{first}”", review)
         self.assertIn(f"**Good:** “{second}”", review)

@@ -1,6 +1,7 @@
 import json
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
+import requests
 from core.dashboard import COOKIE, Problem, dispatch
 
 
@@ -17,10 +18,16 @@ class handler(BaseHTTPRequestHandler):
                 raise Problem(403, "Open the dashboard to continue.")
             if self.headers.get_content_type() != "application/json":
                 raise Problem(415, "Send a JSON request.")
-            size = int(self.headers.get("Content-Length", 0))
+            try:
+                size = int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                raise Problem(400, "Invalid request length.")
             if not 0 < size <= 18000:
                 raise Problem(413, "Request is too large or empty.")
-            data = json.loads(self.rfile.read(size))
+            try:
+                data = json.loads(self.rfile.read(size))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                raise Problem(400, "Invalid request.")
             if not isinstance(data, dict):
                 raise Problem(400, "Invalid request.")
             ip = self.headers.get("x-vercel-forwarded-for") or self.client_address[0]
@@ -28,8 +35,19 @@ class handler(BaseHTTPRequestHandler):
             status = 200
         except Problem as error:
             status, payload = error.status, {"error": str(error)}
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            status, payload = 400, {"error": "Invalid request."}
+        except requests.Timeout:
+            status, payload = 504, {
+                "error": "Bali Agent took too long to reply. Please send your message again."
+            }
+        except requests.HTTPError as error:
+            if error.response is not None and error.response.status_code == 429:
+                status, payload = 429, {
+                    "error": "Bali Agent is handling too many requests. Please try again shortly."
+                }
+            else:
+                status, payload = 502, {
+                    "error": "Bali Agent could not generate a reply. Please try again."
+                }
         except Exception:
             status, payload = 503, {
                 "error": "The dashboard could not finish that request. Please try again."
