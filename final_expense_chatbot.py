@@ -84,7 +84,10 @@ For existing coverage, ask what expense remains unfunded after the existing poli
 and other arrangements are considered. Do not assume a living insured's beneficiary
 has already received the death benefit. Keep citations outside spoken wording.
 Distinguish underwriting (GI), benefit schedule (modified) and payout formula
-(ROP, Return of Premium). A similar early benefit does not mean identical eligibility.
+(ROP, Return of Premium). In a final expense comparison, ROP can describe how an
+early death benefit is calculated. A modified plan can use that formula. Only discuss
+refunds for surviving a term when the user specifically asks about that separate
+feature. A similar early benefit does not mean identical eligibility.
 Correct an inaccurate premise directly even if an earlier assistant reply endorsed it.
 Use a relevant example when it clarifies a comparison. No customer policy is on file."""
 
@@ -109,6 +112,23 @@ def reply_language(messages):
     return None
 
 
+ROP_REFERENCE = "ELCO Mutual, Silver Eagle — https://www.elcomutual.com/blog/how-silver-eagle-final-expense-insurance-works"
+
+
+def rop_comparison(urdu, bullets=False):
+    facts = (
+        ("Modified plan mein agar shuru ke arsay mein bemari se wafaat ho jaye, to policy ki poori raqam ki jagah kam raqam mil sakti hai.",
+         "ROP ka matlab Return of Premium hai. Is mein jis shakhs ko policy ke paise milne hain, usay jama ki hui qistein wapas mil sakti hain. Kuch policies mein thori izafi raqam bhi milti hai.",
+         "Ek modified plan mein ROP ho sakta hai. Kitne arsay tak ye shart lagti hai aur haadse mein wafaat par kya milta hai, ye policy mein dekhein.")
+        if urdu else
+        ("A modified final expense plan can pay a limited amount if the insured person dies from illness during the first part of the policy.",
+         "ROP means return of premium. It's one way to calculate that early payout. The beneficiary may get back the premiums paid, sometimes with an extra amount.",
+         "A modified plan can use ROP. Check the policy for how long the limit lasts and what it pays for an accidental death.")
+    )
+    body = "\n".join("- " + fact for fact in facts) if bullets else " ".join(facts)
+    return body + ("\n\nHawala: " if urdu else "\n\nReference: ") + ROP_REFERENCE
+
+
 def benefit_explanation(query, previous_users, language):
     """Use reviewed wording for the common FE terminology mix-up and its follow-up."""
     words = set(re.findall(r"[a-z]+", query))
@@ -125,6 +145,10 @@ def benefit_explanation(query, previous_users, language):
     if comparison:
         return ("GI batata hai ke sehat ki bunyaad par application kaise dekhi jati hai. Modified batata hai ke shuru ke arsay mein wafaat par kitni raqam milti hai. ROP ka matlab Return of Premium hai. Dono plans mein shuru ka benefit ek jaisa ho sakta hai, lekin modified plan mein sehat ke sawal bhi ho sakte hain. Dono ki sharaait milane ke liye carrier, state aur benefit schedule dekhein."
                 if urdu else "Guaranteed issue means your health won't stop you from getting the plan if you meet its other rules. Modified describes how much the plan pays in the early years. A modified plan may ask health questions. Both plans might pay back the money you paid in. That's called return of premium, or ROP. Check each plan for what it pays after an illness or accident and when the full benefit starts.")
+    if mentions_rop and "modified" in words and words.intersection(
+        {"difference", "different", "compare", "comparison", "versus", "vs", "farq", "faraq", "fark", "same"}
+    ) and not words.intersection({"maturity", "survive", "outlive", "surrender", "cancel", "rider", "term"}):
+        return rop_comparison(urdu)
     if mentions_rop and (re.search(r"risk[\W_]+only|\b(?:mean|means|meaning|matlab|stand for|stands for)\b", query)
                          or re.fullmatch(r"(?:what(?:'s| is) )?rop(?: kya (?:hai|hay))?[?!. ]*", query)):
         return ("ROP ka matlab Return of Premium hai. Final Expense mein agar policy ye shart rakhti hai aur shuru ke muqarrar arsay mein bemari se wafaat ho, to beneficiary ko poori policy raqam ki jagah jama premiums aur policy mein likhi hui koi izafi raqam mil sakti hai."
@@ -201,11 +225,24 @@ def ask_groq(key, messages):
         body, label, reference = answer.partition("\n\nReference:")
         if not label:
             body, label, reference = answer.partition("\n\nHawala:")
+        if reference.strip() == ROP_REFERENCE and answer in (
+            rop_comparison(urdu, bullets) for urdu in (False, True) for bullets in (False, True)
+        ):
+            plain_list = re.fullmatch(
+                r"(?:(?:easy|simple|plain|roman|urdu|english|main|mein|mai|me|in|into|asaan|asan|alfaaz|"
+                r"words|points?|bullets?|form|format|explain|it|that|this|please|isko|samjhao|batao)"
+                r"\b[\s,.!?]*)+", query.strip())
+            if plain_list and re.search(r"\b(points?|bullets?)\b", query):
+                return rop_comparison(language == "Roman Urdu", bullets=True)
+            guidance_rop = (" The beneficiary receives the early death benefit. Keep the waiting period unspecified. "
+                            "Do not describe a refund to a living insured or equate modified with guaranteed issue.")
+        else:
+            guidance_rop = ""
         archived = "Team underwriting sheet (archived)" in reference or "Team ki purani sheet" in reference
         guidance = ("Rewrite the preceding assistant answer in the user's requested format. "
                     "Use it as the only factual source. Keep approval limits, conditions and any "
                     "verbatim approved wording intact. Keep within the Final Expense scope. "
-                    "The app attaches its reference separately.")
+                    "The app attaches its reference separately." + guidance_rop)
         if archived:
             guidance += (" Attribute the rules to the old team sheet in past tense. Keep its instruction "
                          "to check the latest plan and state rules within the final requested point. "

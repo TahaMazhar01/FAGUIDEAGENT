@@ -15,6 +15,22 @@ def reply(question, previous=""):
 
 
 class CampaignCases(unittest.TestCase):
+    def test_rop_and_modified_describe_different_parts_of_the_same_plan(self):
+        answer = reply("In final expense insurance, what is the difference between ROP and a modified plan?")
+        self.assertIn("A modified plan can use ROP", answer)
+        self.assertIn("beneficiary", answer)
+        self.assertIn("accidental death", answer)
+        self.assertIn("elcomutual.com", answer)
+        self.assertIn("jama ki hui qistein", reply("ROP aur modified plan ka farq kya hai?"))
+        history = [{"role": "system", "content": INSTRUCTIONS},
+                   {"role": "user", "content": "What is the difference between ROP and a modified plan?"},
+                   {"role": "assistant", "content": answer},
+                   {"role": "user", "content": "Easy Roman Urdu main points main samjhao."}]
+        rewrite = ask_groq("", history)
+        self.assertEqual(sum(line.startswith("- ") for line in rewrite.splitlines()), 3)
+        self.assertIn("Ek modified plan mein ROP ho sakta hai", rewrite)
+        self.assertIn("Hawala: ELCO", rewrite)
+
     def test_do_not_call(self):
         for q in ("Do not call me again", "Take my number off your calling list"):
             answer = reply(q)
