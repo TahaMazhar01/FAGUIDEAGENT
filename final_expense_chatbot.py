@@ -288,7 +288,7 @@ def ask_groq(key, messages):
     feedback = trainee_claim_feedback(query, previous_users, language == "Roman Urdu")
     if feedback:
         return feedback if style and style[0] == "line" and "my line" in query else present(feedback)
-    support = support_guidance(messages)
+    support = support_guidance(messages, language == "Roman Urdu")
     if support:
         topic, guidance = support
         matches = retrieve(query, previous) if topic == "comparison" else []
