@@ -450,7 +450,9 @@ Avoid unsupported sales claims about cost, approvals or guaranteed benefits."""
     if choice.get("finish_reason") != "stop" or not isinstance(answer, str) or not answer.strip():
         raise ValueError("Incomplete chat reply")
     answer = answer.strip()
-    if language == "Roman Urdu" and re.search(r"صرف.{0,100}(?:فائنل|Final Expense).{0,100}مدد", answer, re.I):
+    if language == "Roman Urdu" and re.search(
+        r"صرف.{0,100}(?:فائنل|Final Expense).{0,100}مدد|^I can only help with Final Expense insurance[.!]?$", answer, re.I
+    ):
         return "Main sirf Final Expense insurance se related sawalon mein madad kar sakta hoon."
     if avoid_dashes:
         answer = re.sub(r"(?<=\d)\s*[-–—]\s*(?=\d)", " se " if language == "Roman Urdu" else " to ", answer)
