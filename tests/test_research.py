@@ -5,6 +5,13 @@ from core.research import ASK, accendo_availability, accendo_cell_marked, availa
 
 
 class ResearchTests(unittest.TestCase):
+    def test_snapshot_requires_matching_edition_and_marked_state(self):
+        url = "https://www.aetnaseniorproducts.com/assets/pdf/CGFLP01577ProductAvailabilityChart.pdf"
+        with patch("core.research.accendo_pdf", return_value=None):
+            self.assertIn("verified copy", accendo_availability(url, "TX", False, "04 September 2026"))
+            for code, prior in [("TX", ""), ("TX", "12 October 2026"), ("NY", "04 September 2026")]:
+                self.assertIn("couldn't confirm", accendo_availability(url, code, False, prior))
+
     def test_viewer_preserves_pdf_columns_and_rejects_stale_or_unclear_cells(self):
         url = "https://www.aetnaseniorproducts.com/assets/pdf/CGFLP01577ProductAvailabilityChart.pdf"
         viewer_file = "https://doc-0s-bk-apps-viewer.googleusercontent.com/viewer/secure/pdf/test"

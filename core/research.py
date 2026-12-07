@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from html import unescape
 from io import BytesIO
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import requests
@@ -209,6 +210,8 @@ def accendo_cell_marked(layout, code):
 def accendo_pdf(url):
     """Retrieve the carrier's PDF. Only the public chart URL goes to the viewer."""
     response = requests.get(url, timeout=(3, 7), allow_redirects=False)
+    if response.status_code in (404, 410):
+        response.raise_for_status()
     if response.status_code in (403, 406):
         viewer = requests.get("https://docs.google.com/gview", params={"embedded": "1", "url": url},
                               timeout=(3, 9), allow_redirects=False)
@@ -227,25 +230,40 @@ def accendo_pdf(url):
 
 def accendo_availability(url, code, urdu, prior=""):
     edition = None
+    cached = False
+    previous_date = re.search(r"\b\d{2} [A-Z][a-z]+ 20\d{2}\b", prior)
     try:
-        pdf = accendo_pdf(url)
+        try:
+            pdf = accendo_pdf(url)
+        except (requests.Timeout, requests.ConnectionError):
+            pdf = None
         if pdf:
             page = PdfReader(BytesIO(pdf)).pages[0]
             layout = page.extract_text(extraction_mode="layout", layout_mode_space_vertically=False)
             if accendo_cell_marked(layout, code):
                 date = datetime.strptime(re.search(r"effective\s+(\d{2}-\d{2}-\d{2})\b", layout, re.I)[1], "%m-%d-%y")
                 # A viewer can cache an older edition after the carrier replaces a PDF.
-                previous_date = re.search(r"\b\d{2} [A-Z][a-z]+ 20\d{2}\b", prior)
                 if date.date() <= datetime.now().date() and (
                     not previous_date or date >= datetime.strptime(previous_date[0], "%d %B %Y")
                 ):
                     edition = date.strftime("%d %B %Y")
-    except (requests.RequestException, PdfReadError, IndexError, ValueError):
+        elif previous_date:
+            # Use reviewed cells only for the exact edition identified in this chat.
+            # A readable PDF with a missing or ambiguous mark never takes this path.
+            path = Path(__file__).resolve().parents[1] / "campaigns" / "accendo_availability.json"
+            snapshot = json.loads(path.read_text(encoding="utf-8"))
+            date = datetime.strptime(snapshot["effective"], "%m-%d-%y")
+            if (snapshot["url"] == url and snapshot["column"] == "Accendo Final Expense"
+                    and code in snapshot["marked_states"] and date.strftime("%d %B %Y") == previous_date[0]):
+                edition = previous_date[0]
+                cached = True
+    except (OSError, PdfReadError, IndexError, KeyError, ValueError):
         pass
     state = STATE_BY_CODE[code].title()
     if edition:
-        answer = (f"Ji haan. Aetna ke {edition} ke chart mein {state} ({code}) ki row mein Accendo Final Expense ke column par tick hai."
-                  if urdu else f"Yes. Aetna's chart effective {edition} marks Accendo Final Expense as available in {state} ({code}).")
+        source = "chart ki verify ki hui copy" if cached else "chart"
+        answer = (f"Ji haan. Aetna ke {edition} ke {source} mein {state} ({code}) ki row mein Accendo Final Expense ke column par tick hai."
+                  if urdu else f"Yes. {'The verified copy of ' if cached else ''}Aetna's chart effective {edition} marks Accendo Final Expense as available in {state} ({code}).")
     else:
         answer = (f"{state} ({code}) mein Accendo Final Expense ki availability confirm nahi ho saki. "
                   f"Neeche chart ke pehle safhe par {code} ki row aur Accendo Final Expense ka column dekhein."
