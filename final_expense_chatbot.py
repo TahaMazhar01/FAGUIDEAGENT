@@ -6,10 +6,10 @@ from getpass import getpass
 from pathlib import Path
 
 import requests
-from core.carrier_markets import conversation_scope, directory_answer
+from core.carrier_markets import conversation_scope, directory_answer, scope_of
 from core.team_underwriting import team_answer
 from core.practice import practice_reply
-from core.conversation import recent_context, support_guidance
+from core.conversation import PORTAL, recent_context, recall_pattern, support_guidance
 from core.research import research_reply
 from core.final_expense_rag import attach_sources, evidence_prompt, retrieve
 
@@ -291,6 +291,10 @@ def ask_groq(key, messages):
     support = support_guidance(messages, language == "Roman Urdu")
     if support:
         topic, guidance = support
+        if (not previous_users and recall_pattern(query) == PORTAL and re.search(r"\b(remember|yaad)\b", query)
+                and not scope_of(query)[1] and not re.search(r"https?://|\b\d{3}\b", query)):
+            return ("Is chat mein abhi website ka naam ya error nahi aaya. Screen par kya likha aa raha hai?"
+                    if language == "Roman Urdu" else "This chat has no earlier website or error details. What message do you see on screen?")
         # Give a concrete example when the user explicitly leaves the choice to us.
         # A named comparison, requested format, or earlier alternative still uses the full conversation.
         if (topic == "comparison" and not previous_users and not style
@@ -370,7 +374,7 @@ def ask_groq(key, messages):
 def model_reply(key, messages, language, previous_users, query, matches, guidance):
     if language:
         rule = ("Write every word in English." if language == "English"
-                else "Use simple, everyday Roman Urdu.")
+                else "Use everyday Roman Urdu in Latin letters only, like 'Screen par kya likha aa raha hai?'.")
         rule += (" For an information question, answer it directly and stop. "
                  "Do not add sample dialogue or unsolicited coverage amounts.")
         messages = [{**messages[0], "content": messages[0]["content"] + "\nFor this reply: " + rule}, *messages[1:]]
@@ -446,6 +450,8 @@ Avoid unsupported sales claims about cost, approvals or guaranteed benefits."""
     if choice.get("finish_reason") != "stop" or not isinstance(answer, str) or not answer.strip():
         raise ValueError("Incomplete chat reply")
     answer = answer.strip()
+    if language == "Roman Urdu" and re.search(r"صرف.{0,100}(?:فائنل|Final Expense).{0,100}مدد", answer, re.I):
+        return "Main sirf Final Expense insurance se related sawalon mein madad kar sakta hoon."
     if avoid_dashes:
         answer = re.sub(r"(?<=\d)\s*[-–—]\s*(?=\d)", " se " if language == "Roman Urdu" else " to ", answer)
         answer = re.sub(r"(?m)^\s*[-–—]\s+", "", answer)
