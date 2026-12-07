@@ -20,6 +20,10 @@ aside > .brand {margin-bottom:12px}
 .list-head,.actions,.composer-head,#pages {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .composer-head {margin-bottom:12px;flex-wrap:wrap}
 .compose {gap:12px}
+.compose {position:relative}
+#skills-menu {position:absolute;bottom:calc(100% + 6px);left:0;z-index:2;max-width:100%}
+#choose-research {background:#fff;color:#173d36;text-align:left;padding:12px 16px;border:1px solid #8eaa9c;box-shadow:0 4px 12px #163d3620}
+#choose-research strong {display:block}
 .list-head h2 {font-size:15px;margin:0}
 .subtle {background:transparent;border:0;font-size:13px;padding:5px}
 #threads {flex:1;overflow:auto}

@@ -9,6 +9,7 @@ import requests
 from core.carrier_markets import conversation_scope, directory_answer
 from core.team_underwriting import team_answer
 from core.practice import practice_reply
+from core.research import research_reply
 from core.final_expense_rag import attach_sources, evidence_prompt, retrieve
 
 
@@ -209,6 +210,9 @@ def ask_groq(key, messages):
     practice = practice_reply(key, ENDPOINT, MODEL, messages, language == "Roman Urdu")
     if practice is not None:
         return practice
+    research = research_reply(key, ENDPOINT, MODEL, messages, language)
+    if research is not None:
+        return research
     greeting = query.strip(" \t\n.!?")
     if greeting in {"hi", "hy", "hey", "hello"}:
         return "Hi!"

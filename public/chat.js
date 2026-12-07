@@ -223,7 +223,34 @@ $("trainee-form").onsubmit = async e => {
   finally { submit.disabled = false; }
 };
 
+function closeSkills() {
+  $("skills-menu").hidden = true;
+}
+function chooseResearch() {
+  $("question").value = "/research ";
+  closeSkills();
+  $("question").focus();
+}
+$("choose-research").onclick = chooseResearch;
+$("question").oninput = () => {
+  const text = $("question").value.toLowerCase();
+  $("skills-menu").hidden = $("mode").value === "reply" || !text.startsWith("/") ||
+    !["/research", "/resarch"].some(command => command.startsWith(text) && command !== text);
+};
+$("composer").addEventListener("focusout", e => {
+  if (!$("composer").contains(e.relatedTarget)) closeSkills();
+});
+$("mode").addEventListener("change", closeSkills);
 $("question").onkeydown = e => {
+  if (!$("skills-menu").hidden && !e.isComposing) {
+    if (e.key === "Escape") { closeSkills(); return; }
+    if (["Enter","Tab","ArrowDown"].includes(e.key) && !e.shiftKey) {
+      e.preventDefault();
+      if (e.key === "ArrowDown") $("choose-research").focus();
+      else chooseResearch();
+      return;
+    }
+  }
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     if (!busy) $("composer").requestSubmit();
@@ -233,6 +260,7 @@ $("composer").onsubmit = async e => {
   e.preventDefault();
   const text = $("question").value.trim(), mode = $("mode").value;
   if (busy || opening || !text || !active) return;
+  closeSkills();
   view++;
   if (!retry || retry.text !== text || retry.mode !== mode)
     retry = {id:active.id,revision:active.revision,requestId:crypto.randomUUID(),text,mode,incremental:true};

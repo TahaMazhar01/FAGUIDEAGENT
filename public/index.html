@@ -4,8 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Bali Agent · Team dashboard</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css?v=sidebar-icon">
-  <script src="/vendor/markdown-it.min.js" defer></script><script src="/chat.js?v=sidebar-icon" defer></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css?v=research">
+  <script src="/vendor/markdown-it.min.js" defer></script><script src="/chat.js?v=research" defer></script>
 </head>
 <body>
   <div id="gate" class="gate">
@@ -39,7 +39,7 @@
         <div class="composer-head"><label for="question">Message</label>
           <select id="mode" aria-label="Send message as" hidden><option value="ask">Ask Bali Agent</option><option value="reply">Reply as team lead</option></select>
         </div>
-        <div class="compose"><textarea id="question" rows="2" maxlength="3000" placeholder="Write a message…" required></textarea><button id="send">Send</button></div>
+        <div class="compose"><div id="skills-menu" hidden><button type="button" id="choose-research"><strong>/research</strong> Search official insurance sources</button></div><textarea id="question" rows="2" maxlength="3000" placeholder="Write a message or type / for skills…" required></textarea><button id="send">Send</button></div>
         <div id="status" role="status"></div>
       </form>
     </main>
