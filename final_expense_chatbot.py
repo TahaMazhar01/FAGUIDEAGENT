@@ -396,15 +396,21 @@ Avoid unsupported sales claims about cost, approvals or guaranteed benefits."""
                  + "\n" + guidance}, *messages[1:]]
     payload = {"model": MODEL, "messages": messages, "reasoning_effort": "low",
                "temperature": 0.2, "max_completion_tokens": 1600}
-    for attempt in range(2):
+    retried_tool_error = False
+    fallback = "openai/gpt-oss-120b" if MODEL != "openai/gpt-oss-120b" else "openai/gpt-oss-20b"
+    while True:
         response = requests.post(
             ENDPOINT, headers={"Authorization": f"Bearer {key}"},
             json=payload, timeout=(5, 50), allow_redirects=False,
         )
-        if attempt or response.status_code != 400:
+        if response.status_code == 429 and payload["model"] != fallback:
+            payload["model"] = fallback
+            continue
+        if retried_tool_error or response.status_code != 400:
             break
         if response.json().get("error", {}).get("code") != "tool_use_failed":
             break
+        retried_tool_error = True
         # Groq occasionally interprets a quoted request to end a call as a tool invocation.
         payload["messages"] = [*messages, {"role": "system", "content":
             "Return only the requested chat reply. There are no phone controls or tools. "

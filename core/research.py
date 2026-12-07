@@ -206,20 +206,46 @@ def accendo_cell_marked(layout, code):
     return any(mark.start() in columns for mark in marks)
 
 
-def accendo_availability(url, code, urdu):
-    verified = False
+def accendo_pdf(url):
+    """Retrieve the carrier's PDF. Only the public chart URL goes to the viewer."""
+    response = requests.get(url, timeout=(3, 7), allow_redirects=False)
+    if response.status_code in (403, 406):
+        viewer = requests.get("https://docs.google.com/gview", params={"embedded": "1", "url": url},
+                              timeout=(3, 9), allow_redirects=False)
+        if viewer.status_code != 200:
+            return None
+        # Accept only the viewer's PDF resource, never an arbitrary link in its HTML.
+        resource = re.search(r'"(https://doc-[a-z0-9-]+-apps-viewer\.googleusercontent\.com/viewer/secure/pdf/[^"]+)"',
+                             viewer.text)
+        if not resource:
+            return None
+        response = requests.get(json.loads(resource[0]), timeout=(3, 9), allow_redirects=False)
+    if response.status_code == 200 and response.content.startswith(b"%PDF"):
+        return response.content
+    return None
+
+
+def accendo_availability(url, code, urdu, prior=""):
+    edition = None
     try:
-        response = requests.get(url, timeout=(3, 7), allow_redirects=False)
-        if response.status_code == 200 and response.content.startswith(b"%PDF"):
-            page = PdfReader(BytesIO(response.content)).pages[0]
+        pdf = accendo_pdf(url)
+        if pdf:
+            page = PdfReader(BytesIO(pdf)).pages[0]
             layout = page.extract_text(extraction_mode="layout", layout_mode_space_vertically=False)
-            verified = accendo_cell_marked(layout, code)
+            if accendo_cell_marked(layout, code):
+                date = datetime.strptime(re.search(r"effective\s+(\d{2}-\d{2}-\d{2})\b", layout, re.I)[1], "%m-%d-%y")
+                # A viewer can cache an older edition after the carrier replaces a PDF.
+                previous_date = re.search(r"\b\d{2} [A-Z][a-z]+ 20\d{2}\b", prior)
+                if date.date() <= datetime.now().date() and (
+                    not previous_date or date >= datetime.strptime(previous_date[0], "%d %B %Y")
+                ):
+                    edition = date.strftime("%d %B %Y")
     except (requests.RequestException, PdfReadError, IndexError, ValueError):
         pass
     state = STATE_BY_CODE[code].title()
-    if verified:
-        answer = (f"Ji haan. Aetna ke chart mein {state} ({code}) ki row mein Accendo Final Expense ke column par tick hai."
-                  if urdu else f"Yes. Aetna's chart marks Accendo Final Expense as available in {state} ({code}).")
+    if edition:
+        answer = (f"Ji haan. Aetna ke {edition} ke chart mein {state} ({code}) ki row mein Accendo Final Expense ke column par tick hai."
+                  if urdu else f"Yes. Aetna's chart effective {edition} marks Accendo Final Expense as available in {state} ({code}).")
     else:
         answer = (f"{state} ({code}) mein Accendo Final Expense ki availability confirm nahi ho saki. "
                   f"Neeche chart ke pehle safhe par {code} ki row aur Accendo Final Expense ka column dekhein."
@@ -250,7 +276,7 @@ def research_reply(key, endpoint, model, messages, language):
                 if "accendo" not in prior.lower() or re.search(r"continental|protection series", prior, re.I):
                     return ("Aap Accendo Final Expense pooch rahe hain ya Continental Life Final Expense?"
                             if urdu else "Do you mean Accendo Final Expense or Continental Life Final Expense?")
-                return accendo_availability(followup["url"], code, urdu)
+                return accendo_availability(followup["url"], code, urdu, prior)
             query = f"Is {followup['name']} Final Expense available in {STATE_BY_CODE[code].title()}?"
     if not command and not waiting and not followup and not INTENT.search(raw):
         return None

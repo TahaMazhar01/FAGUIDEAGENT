@@ -12,7 +12,7 @@ if (token) {
   $("password").minLength = 12;
   $("password").autocomplete = "new-password";
 }
-let user, active, page = 0, busy = false, opening = false, retry = null, view = 0;
+let user, active, page = 0, busy = false, opening = false, view = 0;
 
 function setOpening(value) {
   opening = value;
@@ -31,7 +31,7 @@ async function api(action, data = {}) {
 }
 
 function showLogin() {
-  user = active = retry = null;
+  user = active = null;
   setOpening(false);
   view++;
   $("dashboard").hidden = true;
@@ -110,7 +110,6 @@ function display(chat) {
 function newChat() {
   view++;
   setOpening(false);
-  retry = null;
   $("question").value = $("status").textContent = "";
   $("mode").value = "ask";
   display({id:crypto.randomUUID(),revision:0,turns:[]});
@@ -125,7 +124,6 @@ async function selectChat(id) {
   try {
     const chat = await api("read",{id});
     if (ticket !== view || !user || busy) return;
-    retry = null;
     $("question").value = $("status").textContent = "";
     $("mode").value = "ask";
     display(chat);
@@ -167,7 +165,7 @@ async function refresh() {
   $("prev").disabled = page === 0;
   $("next").disabled = !data.more;
   const listed = data.chats.find(chat => chat.id === active?.id);
-  if (active?.revision && !busy && (!listed || listed.revision > active.revision)) {
+  if (active?.revision && !busy && !$("chat").querySelector(".failed-send") && (!listed || listed.revision > active.revision)) {
     const id = active.id, chat = await api("read",{id});
     if (generation === latestRefresh && ticket === view && !busy && active?.id === id && chat.revision > active.revision) display(chat);
   }
@@ -253,42 +251,57 @@ $("question").onkeydown = e => {
   }
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
-    if (!busy) $("composer").requestSubmit();
+    if (!busy && !opening) $("composer").requestSubmit($("send"));
   }
 };
-$("composer").onsubmit = async e => {
+$("composer").onsubmit = e => {
   e.preventDefault();
   const text = $("question").value.trim(), mode = $("mode").value;
   if (busy || opening || !text || !active) return;
   closeSkills();
-  view++;
-  if (!retry || retry.text !== text || retry.mode !== mode)
-    retry = {id:active.id,revision:active.revision,requestId:crypto.randomUUID(),text,mode,incremental:true};
-  busy = $("send").disabled = $("new-chat").disabled = $("question").disabled = $("mode").disabled = true;
+  const request = {id:active.id,revision:active.revision,requestId:crypto.randomUUID(),text,mode,incremental:true};
   const pending = bubble(user.role === "lead" ? "You · Team lead" : "You",text,mode === "reply" ? "lead-note" : "user");
-  $("chat").scrollTop = $("chat").scrollHeight;
   $("question").value = "";
-  $("status").textContent = mode === "reply" ? "Sending…" : "Bali Agent is replying…";
+  sendTurn(request, pending);
+};
+async function sendTurn(request, pending) {
+  if (busy || opening || active?.id !== request.id) return;
+  view++;
+  pending.querySelector(".failed-send")?.remove();
+  busy = $("send").disabled = $("new-chat").disabled = $("question").disabled = $("mode").disabled = true;
+  $("chat").append(pending);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  $("status").textContent = request.mode === "reply" ? "Sending…" : "Bali Agent is replying…";
   try {
-    const chat = await api("send",retry);
+    const chat = await api("send",request);
     pending.remove();
     display(chat);
-    retry = null;
-    $("question").value = $("status").textContent = "";
+    $("status").textContent = "";
     page = 0;
   } catch (err) {
-    pending.remove();
-    if (user) $("question").value = text;
-    $("status").textContent = err.message;
+    if (!user) { $("login-msg").textContent = err.message; return; }
+    $("status").textContent = "";
     if (err.status === 409) {
-      retry = null;
-      try { display(await api("read",{id:active.id})); }
+      try { display(await api("read",{id:request.id})); }
       catch (readError) { $("status").textContent = readError.message; }
     }
+    const failure = document.createElement("div");
+    failure.className = "failed-send";
+    failure.setAttribute("role","status");
+    failure.append(document.createTextNode(err.message + " "));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Retry";
+    button.onclick = () => sendTurn({...request,revision:active.revision},pending);
+    failure.append(button);
+    pending.append(failure);
+    $("chat").append(pending);
+    $("chat").scrollTop = $("chat").scrollHeight;
+    return;
   } finally {
     busy = $("send").disabled = $("new-chat").disabled = $("question").disabled = $("mode").disabled = false;
     $("question").focus();
   }
-  if (!retry && user) update();
-};
+  if (user) update();
+}
 if (!token) enter().catch(e => { if (e.status !== 401) $("login-msg").textContent = e.message; });

@@ -1,10 +1,25 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from core.research import ASK, accendo_cell_marked, availability_state, official_pages, research_reply
+from core.research import ASK, accendo_availability, accendo_cell_marked, availability_state, official_pages, research_reply
 
 
 class ResearchTests(unittest.TestCase):
+    def test_viewer_preserves_pdf_columns_and_rejects_stale_or_unclear_cells(self):
+        url = "https://www.aetnaseniorproducts.com/assets/pdf/CGFLP01577ProductAvailabilityChart.pdf"
+        viewer_file = "https://doc-0s-bk-apps-viewer.googleusercontent.com/viewer/secure/pdf/test"
+        header = "CGFLP01577 effective 09-04-26\nMedicare      Accendo\nSupplement     Final      Final\n              Expense    Expense\n"
+        for row, prior, expected in [
+            ("TX              ✓", "04 September 2026", "Yes."),
+            ("TX                        ✓", "04 September 2026", "couldn't confirm"),
+            ("TX              ✓", "12 October 2026", "couldn't confirm"),
+        ]:
+            with self.subTest(row=row, prior=prior), patch("core.research.requests.get", side_effect=[
+                Mock(status_code=403), Mock(status_code=200, text=f'"{viewer_file}"'),
+                Mock(status_code=200, content=b"%PDF-test")]), patch("core.research.PdfReader") as reader:
+                reader.return_value.pages[0].extract_text.return_value = header + row
+                self.assertIn(expected, accendo_availability(url, "TX", False, prior))
+
     def test_state_followup_uses_current_chat_and_preserves_official_link_on_failure(self):
         url = "https://www.aetnaseniorproducts.com/assets/pdf/CGFLP01577ProductAvailabilityChart.pdf"
         history = [{"role":"user", "content":"Aetna ki updated policies batao."},
@@ -15,7 +30,8 @@ class ResearchTests(unittest.TestCase):
             self.assertIn("Texas (TX) mein Accendo Final Expense", answer)
             self.assertIn("confirm nahi ho saki", answer)
             self.assertIn(url+"#page=1", answer)
-            self.assertEqual(fetch.call_args.args, (url,))
+            self.assertEqual(fetch.call_args_list[0].args, (url,))
+            self.assertEqual(fetch.call_args.kwargs["params"]["url"], url)
             fetch.reset_mock()
             self.assertIsNone(research_reply("", "", "", [question], "English"))
             self.assertIsNone(research_reply("", "", "", [*history, {"role":"user","content":"Can we sell in Texas?"}], "English"))
