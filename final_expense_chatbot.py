@@ -291,6 +291,19 @@ def ask_groq(key, messages):
     support = support_guidance(messages, language == "Roman Urdu")
     if support:
         topic, guidance = support
+        # Give a concrete example when the user explicitly leaves the choice to us.
+        # A named comparison, requested format, or earlier alternative still uses the full conversation.
+        if (topic == "comparison" and not previous_users and not style
+                and re.search(r"\b(?:kisi (?:aur|or)|any other|another|some other) (?:type of )?insurance\b", query)
+                and not re.search(r"\b(?:my|meri|mera|term|whole|health|medical|auto|home|travel|disability|accident|critical)\b", query)):
+            if language == "Roman Urdu":
+                return ("Misaal ke taur par term life se farq dekhein. Final Expense ka maqsad wafaat ke baad "
+                        "tadfeen aur doosre aakhri kharchon ke liye paise dena hai. Term life ek tay muddat ke liye hoti hai. "
+                        "Agar us muddat mein wafaat ho to policy ki sharton ke mutabiq paise milte hain. "
+                        "Ghar walay term life ke paise bhi tadfeen par laga sakte hain.")
+            return ("Take term life as an example. Final Expense describes what the money is intended for, such as "
+                    "funeral costs. Term life describes how long coverage lasts. It generally pays if the insured dies "
+                    "during the term, and the family can use that money for funeral costs too.")
         matches = retrieve(query, previous) if topic == "comparison" else []
         if matches:
             guidance += "\n" + evidence_prompt(matches)
