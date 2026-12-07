@@ -16,7 +16,7 @@ class ResearchTests(unittest.TestCase):
             response.json.return_value = {"choices": [{"message": message, "finish_reason": "stop"}]}
             return response
         for query in ("armaco ka updated policies btao", "/resarch Americo", "/research Americo"):
-            with patch("core.research.requests.post", side_effect=[
+            with patch("core.research.americo_overview",return_value=None), patch("core.research.requests.post", side_effect=[
                 result({"executed_tools":tools}),result({"content":"Guide details [S1]"})
             ]) as api:
                 answer = research_reply("key","endpoint","model",[{"role":"user","content":query}], "English")

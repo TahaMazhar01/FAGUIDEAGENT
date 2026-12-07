@@ -1,9 +1,12 @@
 """Research public Final Expense information using official pages opened in this turn."""
 import json
 import re
+from io import BytesIO
 from urllib.parse import urlsplit
 
 import requests
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 from core.carrier_markets import catalog, scope_of
 from core.team_underwriting import STATE_NAMES
@@ -14,6 +17,36 @@ TOPIC = re.compile(r"\b(?:final expense|funeral|burial|life insurance|beneficiar
 TERMS = re.compile(r"\b(?:premiums?|rates?|eligibility|underwriting|scripts?|modified|graded|waiting period|age limits?|availability|accidental death|oxygen|claims?|riders?|benefits?)\b", re.I)
 ASK = ("Which Final Expense carrier or topic should I research?",
        "Kis carrier ya Final Expense ke kis topic par research karun?")
+
+
+def americo_overview(urdu):
+    """Read the carrier's comparison table directly, keeping its three columns aligned."""
+    url = "https://www.americo.com/Content/FEAtAGlance.pdf"
+    try:
+        response = requests.get(url, timeout=(3,8), allow_redirects=False)
+        if response.status_code != 200 or not response.content.startswith(b"%PDF"):
+            return None
+        page = PdfReader(BytesIO(response.content)).pages[0].extract_text(extraction_mode="layout")
+    except (requests.RequestException, PdfReadError, IndexError, ValueError):
+        return None
+    if not re.search(r"Eagle Select 1\s+Eagle Select 2\s+Eagle Select 3", page):
+        return None
+    if not re.search(r"Death Benefits\s*Level for the life of the policy\s+Level for the life of the policy\s+Year 1 - 2: Graded death benefit\s+Year 3\+: 100% of scheduled\s+face amount", page):
+        return None
+    edition = re.search(r"\((\d{2}/\d{2})\)\s*©Americo", page)
+    text = ("Americo ki Final Expense guide mein ye teen options diye gaye hain:\n\n"
+            "- **Eagle Select 1 aur 2:** Wafaat par milne wali raqam policy ke dauran ek jaisi rehti hai.\n"
+            "- **Eagle Select 3:** Pehle do saal raqam par had lagti hai. Teesre saal se policy mein likhi poori raqam milti hai.\n\n"
+            "State ke hisaab se shartein badal sakti hain. Is guide se kisi nayi tabdeeli ki tasdeeq nahi hoti."
+            if urdu else
+            "Americo’s Final Expense guide lists three Eagle Select options.\n\n"
+            "- **Eagle Select 1 and 2:** The death benefit stays level for the life of the policy.\n"
+            "- **Eagle Select 3:** The benefit is graded in the first two years. The scheduled face amount applies from year three.\n\n"
+            "Terms can vary by state. This guide alone does not establish that a new policy change has taken effect.")
+    label = "Americo – Final Expense Products at a Glance"
+    if edition:
+        label += " · " + edition[1]
+    return text + ("\n\nHawala: " if urdu else "\n\nSources: ") + f"[{label}]({url})"
 
 
 def official_pages(tools, hosts):
@@ -69,6 +102,15 @@ def research_reply(key, endpoint, model, messages, language):
             hosts.update(("naic.org", "insurance.wa.gov"))
     if not hosts:
         return ASK[int(urdu)]
+    broad_terms = set(re.findall(r"[a-z0-9]+", query.casefold()))
+    if (len(carriers) == 1 and "americo.com" in hosts and broad_terms <= set(
+        "americo eagle select what are the s its please tell me about latest updated current new policies policy "
+        "plan plans options products overview details research resarch final expense insurance life ki ka ke "
+        "batao btao batayein mujhe yar ab karo kro kr kar kay hain kya hai aur".split()
+    )):
+        overview = americo_overview(urdu)
+        if overview:
+            return overview
     # Only public search terms are sent to the search engine, never the chat history.
     terms = [*sorted(names), "final expense", *topics, *TERMS.findall(query),
              *(state for state in sorted(STATE_NAMES) if re.search(r"\b"+state+r"\b",query,re.I))]
