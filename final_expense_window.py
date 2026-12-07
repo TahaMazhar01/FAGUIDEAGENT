@@ -9,6 +9,7 @@ from tkinter import ttk
 import requests
 
 from final_expense_chatbot import INSTRUCTIONS, ask_groq, read_api_key
+from core.conversation import recent_context
 
 
 class ChatWindow:
@@ -77,7 +78,7 @@ class ChatWindow:
             self.status.set("Add your Groq API key to .env, then press Send.")
             return
         turn = {"role": "user", "content": question}
-        messages = [{"role": "system", "content": INSTRUCTIONS}, *self.history, turn]
+        messages = [{"role": "system", "content": INSTRUCTIONS}, *recent_context(self.history, turn["content"]), turn]
         self.append("You", question, "you")
         self.entry.delete(0, "end")
         self.button.configure(state="disabled")
@@ -112,7 +113,6 @@ class ChatWindow:
         if success:
             self.append("Bali Agent", reply, "bot")
             self.history.extend((turn, {"role": "assistant", "content": reply}))
-            self.history = self.history[-12:]
         elif not self.entry.get():
             self.entry.insert(0, turn["content"])
         self.status.set("" if success else reply)

@@ -15,6 +15,7 @@ from uuid import UUID
 
 import pg8000.dbapi
 from final_expense_chatbot import INSTRUCTIONS, ask_groq
+from core.conversation import ACCESS, POLICY, has, recall_pattern
 
 COOKIE = "__Host-bali_session"
 _idle = LifoQueue(maxsize=4)
@@ -249,11 +250,23 @@ def send_message(headers, data):
         history = []
         if current and not note:
             cur.execute(
-                "SELECT question,answer FROM turns WHERE chat_id=%s AND seq<=%s AND answer IS NOT NULL "
+                "SELECT seq,question,answer FROM turns WHERE chat_id=%s AND seq<=%s AND answer IS NOT NULL "
                 "ORDER BY seq DESC LIMIT 7",
                 (chat_id, current),
             )
-            history = list(reversed(cur.fetchall()))
+            recent = list(reversed(cur.fetchall()))
+            history = [(question, answer) for _, question, answer in recent]
+            pattern = recall_pattern(text)
+            if pattern and recent and recent[0][0] > 1 and not any(has(pattern, q) for q, _ in history):
+                cur.execute(
+                    "SELECT question,answer FROM turns WHERE chat_id=%s AND seq<%s AND answer IS NOT NULL AND seq>=("
+                    "SELECT max(seq) FROM turns WHERE chat_id=%s AND seq<%s AND answer IS NOT NULL AND question ~* %s"
+                    ") ORDER BY seq LIMIT 2",
+                    (chat_id, recent[0][0], chat_id, recent[0][0], r"\m(?:" + pattern + r")\M"),
+                )
+                older = cur.fetchall()
+                if older:
+                    history[:0] = older if len(older) == 2 and has(ACCESS + "|" + POLICY, older[1][0]) else older[:1]
     answer = None
     if not note:
         messages = [dict(role="system", content=INSTRUCTIONS)]

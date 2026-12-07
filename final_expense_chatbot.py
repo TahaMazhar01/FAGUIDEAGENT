@@ -9,6 +9,7 @@ import requests
 from core.carrier_markets import conversation_scope, directory_answer
 from core.team_underwriting import team_answer
 from core.practice import practice_reply
+from core.conversation import recent_context, support_guidance
 from core.research import research_reply
 from core.final_expense_rag import attach_sources, evidence_prompt, retrieve
 
@@ -34,6 +35,10 @@ An explicit request such as "in English" sets the reply language even within a
 Roman Urdu message. Informal English and misspellings such as "could u" are English.
 In this chat FA and FE are shorthand for Final Expense. Interpret follow-ups
 from context. Ask one focused question if important details are missing.
+Keep track of the current task, named policies, country, website and error within
+this chat. A short reply may complete an earlier question. Use the latest correction.
+When the user changes topics, use only the earlier details that still apply.
+Helping someone use an FE website or compare FE with another insurance type is in scope.
 Use no language headings, translations or routine invitations to ask a question.
 Answer statements and fragments when their intent is clear. Acknowledge a greeting
 or thanks briefly. In Roman Urdu use familiar phrases such as "policy ki raqam",
@@ -283,6 +288,13 @@ def ask_groq(key, messages):
     feedback = trainee_claim_feedback(query, previous_users, language == "Roman Urdu")
     if feedback:
         return feedback if style and style[0] == "line" and "my line" in query else present(feedback)
+    support = support_guidance(messages)
+    if support:
+        topic, guidance = support
+        matches = retrieve(query, previous) if topic == "comparison" else []
+        if matches:
+            guidance += "\n" + evidence_prompt(matches)
+        return model_reply(key, messages, language, previous_users, query, matches, guidance)
     team_reply = team_answer(query, previous, language == "Roman Urdu")
     if team_reply:
         if language == "Roman Urdu" and "\n\nHawala:" in team_reply and not re.search(
@@ -477,7 +489,7 @@ def main():
                 continue
         turn = {"role": "user", "content": question}
         try:
-            answer = ask_groq(key, [{"role": "system", "content": INSTRUCTIONS}, *history, turn])
+            answer = ask_groq(key, [{"role": "system", "content": INSTRUCTIONS}, *recent_context(history, turn["content"]), turn])
         except requests.HTTPError as error:
             status = error.response.status_code
             if status == 401:
@@ -493,7 +505,6 @@ def main():
             continue
         print("\n" + answer)
         history.extend((turn, {"role": "assistant", "content": answer}))
-        history = history[-12:]
 
 
 if __name__ == "__main__":
