@@ -21,14 +21,18 @@ def sheet():
 def norm(text):
     return " ".join(re.findall(r"[a-z0-9]+", text.lower().replace("’", "'")))
 
-STATE_NAMES = set(("alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|"
+_states = ("alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|"
                    "florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|"
                    "maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|"
                    "nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|"
                    "north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|"
                    "south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|"
-                   "wisconsin|wyoming|district of columbia").split("|"))
-STATE_CODES = set("al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy dc".split())
+                   "wisconsin|wyoming|district of columbia").split("|")
+STATE_BY_CODE = dict(zip(
+    "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(),
+    _states, strict=True))
+STATE_NAMES = set(_states)
+STATE_CODES = {code.lower() for code in STATE_BY_CODE}
 
 
 def campaign_permission(q, campaign_context):

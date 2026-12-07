@@ -12,7 +12,7 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 from core.carrier_markets import catalog, scope_of
-from core.team_underwriting import STATE_NAMES
+from core.team_underwriting import STATE_BY_CODE, STATE_NAMES
 
 COMMAND = re.compile(r"^/(?:research|resarch)(?=\s|$)\s*", re.I)
 INTENT = re.compile(r"\b(?:research|resarch|search online|web search|look up|latest|updated?|current|recent|newest|taaza|taza|nayi|naye)\b", re.I)
@@ -173,14 +173,87 @@ def current_overview(carrier, key, endpoint, urdu):
     return "\n\n".join(lines) + ("\n\nHawala: " if urdu else "\n\nSources: ") + links
 
 
+def availability_state(question):
+    """Recognize short product-availability questions without matching a sales permission request."""
+    pattern = (r"(?:(?:and|aur|what about|how about|is it|is this|is the plan|is this plan|"
+               r"available|offered|in|kya|yeh?|ye plan|plan|policy|bhi|mein|main|milta|milti|hai|hain|please)\s+)*")
+    for code, name in STATE_BY_CODE.items():
+        # Ambiguous postal abbreviations such as IN and OR must be capitalized.
+        postal = re.escape(code) if code in {"IN", "OR", "ME", "HI", "OK", "ID", "MA"} else f"(?i:{code})"
+        location = f"(?:(?i:{re.escape(name)})|{postal})"
+        if re.fullmatch(f"(?i:{pattern}){location} (?i:{pattern})", question.strip(" ?!.") + " "):
+            return code
+    return None
+
+
+def accendo_cell_marked(layout, code):
+    """Accept only a standalone tick aligned under all three lines of the Accendo header."""
+    lines = layout.splitlines()
+    if "CGFLP01577" not in layout or not re.search(r"effective\s+\d{2}-\d{2}-\d{2}\b", layout, re.I):
+        return False
+    headers = [i for i, line in enumerate(lines[:-2]) if re.search(r"\bAccendo\b", line)]
+    rows = [line for line in lines if re.match(rf"^\s*{code}\s", line)]
+    if len(headers) != 1 or len(rows) != 1:
+        return False
+    index = headers[0]
+    heading = re.search(r"\bAccendo\b", lines[index])
+    columns = set(range(heading.start(), heading.end()))
+    for offset, label in enumerate(("Final", "Expense"), start=1):
+        positions = {x for word in re.finditer(rf"\b{label}\b", lines[index + offset])
+                     for x in range(word.start(), word.end())}
+        columns &= positions
+    marks = re.finditer(r"(?<!\S)[✓✔\uf0fc](?!\S)", rows[0])
+    return any(mark.start() in columns for mark in marks)
+
+
+def accendo_availability(url, code, urdu):
+    verified = False
+    try:
+        response = requests.get(url, timeout=(3, 7), allow_redirects=False)
+        if response.status_code == 200 and response.content.startswith(b"%PDF"):
+            page = PdfReader(BytesIO(response.content)).pages[0]
+            layout = page.extract_text(extraction_mode="layout", layout_mode_space_vertically=False)
+            verified = accendo_cell_marked(layout, code)
+    except (requests.RequestException, PdfReadError, IndexError, ValueError):
+        pass
+    state = STATE_BY_CODE[code].title()
+    if verified:
+        answer = (f"Ji haan. Aetna ke chart mein {state} ({code}) ki row mein Accendo Final Expense ke column par tick hai."
+                  if urdu else f"Yes. Aetna's chart marks Accendo Final Expense as available in {state} ({code}).")
+    else:
+        answer = (f"{state} ({code}) mein Accendo Final Expense ki availability confirm nahi ho saki. "
+                  f"Neeche chart ke pehle safhe par {code} ki row aur Accendo Final Expense ka column dekhein."
+                  if urdu else f"I couldn't confirm whether Accendo Final Expense is available in {state} ({code}). "
+                  f"On page one of Aetna's chart, check the {code} row under Accendo Final Expense.")
+    return answer + ("\n\nHawala: " if urdu else "\n\nSource: ") + f"[Aetna · Product availability chart]({url}#page=1)"
+
+
 def research_reply(key, endpoint, model, messages, language):
     raw = messages[-1]["content"].strip()
     command = COMMAND.match(raw)
     waiting = len(messages) >= 2 and messages[-2]["content"] in ASK
-    if not command and not waiting and not INTENT.search(raw):
-        return None
     urdu = language == "Roman Urdu"
     query = re.sub(r"\barmaco\b", "Americo", raw[command.end():] if command else raw, flags=re.I)
+    # Resolve the immediate product discussion, including consecutive state lookups.
+    # Never reach past another topic or treat a team appointment as a public product.
+    prior = messages[-2]["content"] if len(messages) > 1 and messages[-2]["role"] == "assistant" else ""
+    code = availability_state(query) if prior else None
+    followup = None
+    if code:
+        cited = [c for c in catalog()["carriers"] if c["market"] == "US" and c["url"] in prior]
+        if len(cited) > 1:
+            return ("Kis carrier aur plan ki availability check karni hai?" if urdu else
+                    "Which carrier and plan should I check for that state?")
+        if cited:
+            followup = cited[0]
+            if followup["name"] == "Aetna / Accendo":
+                if "accendo" not in prior.lower() or re.search(r"continental|protection series", prior, re.I):
+                    return ("Aap Accendo Final Expense pooch rahe hain ya Continental Life Final Expense?"
+                            if urdu else "Do you mean Accendo Final Expense or Continental Life Final Expense?")
+                return accendo_availability(followup["url"], code, urdu)
+            query = f"Is {followup['name']} Final Expense available in {STATE_BY_CODE[code].title()}?"
+    if not command and not waiting and not followup and not INTENT.search(raw):
+        return None
     markets, names = scope_of(query)
     topics = TOPIC.findall(query)
     if not names and not topics and query and re.fullmatch(

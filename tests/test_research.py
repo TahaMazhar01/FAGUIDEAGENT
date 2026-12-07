@@ -1,10 +1,38 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from core.research import ASK, official_pages, research_reply
+from core.research import ASK, accendo_cell_marked, availability_state, official_pages, research_reply
 
 
 class ResearchTests(unittest.TestCase):
+    def test_state_followup_uses_current_chat_and_preserves_official_link_on_failure(self):
+        url = "https://www.aetnaseniorproducts.com/assets/pdf/CGFLP01577ProductAvailabilityChart.pdf"
+        history = [{"role":"user", "content":"Aetna ki updated policies batao."},
+                   {"role":"assistant", "content":f"**Aetna / Accendo**\n\n[Chart]({url})"}]
+        question = {"role":"user", "content":"Texas mein available hai?"}
+        with patch("core.research.requests.get", return_value=Mock(status_code=403)) as fetch:
+            answer = research_reply("", "", "", [*history, question], "Roman Urdu")
+            self.assertIn("Texas (TX) mein Accendo Final Expense", answer)
+            self.assertIn("confirm nahi ho saki", answer)
+            self.assertIn(url+"#page=1", answer)
+            self.assertEqual(fetch.call_args.args, (url,))
+            fetch.reset_mock()
+            self.assertIsNone(research_reply("", "", "", [question], "English"))
+            self.assertIsNone(research_reply("", "", "", [*history, {"role":"user","content":"Can we sell in Texas?"}], "English"))
+            unrelated = [{"role":"user","content":"What is a beneficiary?"},{"role":"assistant","content":"The person named to receive the benefit."}]
+            self.assertIsNone(research_reply("", "", "", [*history, *unrelated, question], "English"))
+            fetch.assert_not_called()
+
+    def test_accendo_table_requires_an_aligned_tick_in_the_right_row(self):
+        header = "CGFLP01577 effective 09-04-26\nMedicare      Accendo\nSupplement     Final      Final\n              Expense    Expense\n"
+        self.assertTrue(accendo_cell_marked(header+"TX              ✓", "TX"))
+        for row in ("TX                        ✓", "TX ✓ ✓ ✓", "TX              ✓2",
+                    "TX\nCA              ✓", "TX              ✓\nTX              ✓"):
+            self.assertFalse(accendo_cell_marked(header+row, "TX"))
+        self.assertEqual(availability_state("Is it available in West Virginia?"), "WV")
+        self.assertEqual(availability_state("TX mein available hai?"), "TX")
+        self.assertIsNone(availability_state("Is the rider available in Texas?"))
+
     def test_updated_carriers_use_current_primary_documents_without_slash(self):
         cases = [
             ("Transamerica", ["Transamerica FE Express Solution",
