@@ -1,6 +1,9 @@
 """Research public Final Expense information using official pages opened in this turn."""
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from html import unescape
 from io import BytesIO
 from urllib.parse import urlsplit
 
@@ -49,7 +52,7 @@ def americo_overview(urdu):
     return text + ("\n\nHawala: " if urdu else "\n\nSources: ") + f"[{label}]({url})"
 
 
-def official_pages(tools, hosts):
+def official_pages(tools, hosts, excerpt_limit=6000):
     pages = {}
     for tool in tools:
         if tool.get("name") != "browser.open":
@@ -65,8 +68,109 @@ def official_pages(tools, hosts):
             continue
         content = re.sub(r"(?m)^L\d+: ?", "", output[header.end():]).strip()
         if len(content) >= 100:
-            pages.setdefault(url, content[:6000])
+            pages.setdefault(url, content[:excerpt_limit])
     return list(pages.items())[:3]
+
+
+CURRENT_CARRIERS = {"Transamerica", "Aetna / Accendo", "AIG / Corebridge"}
+OVERVIEW_WORDS = set(
+    "what are is the for from and of on s their its tell give me about please any has changed changes news "
+    "policies policy products plans plan product latest recently recent updated update updates newest current "
+    "new official notice notices page pages overview details final expense fe fa life insurance research resarch "
+    "ki ka ko ke se par kya konsi kon si batao btao batayein mujhe ab wali karo kr kar kay hain hai aur "
+    "nayi naye taza taaza mein main do dikhao aaj".split())
+
+
+def read_carrier_page(url):
+    try:
+        response = requests.get(url, timeout=(3, 7), allow_redirects=False)
+        if response.status_code == 200:
+            if response.content.startswith(b"%PDF"):
+                return " ".join(p.extract_text() or "" for p in PdfReader(BytesIO(response.content)).pages[:2])
+            return unescape(re.sub(r"<[^>]*>", " ", response.text))
+    except (requests.RequestException, PdfReadError, ValueError, IndexError):
+        pass
+    return ""
+
+
+def current_finding(name, notice, text, urdu):
+    text = " ".join(text.lower().split())
+    if name == "Transamerica":
+        if notice and re.search(r"effective september 2, 2026, transamerica has discontinued new business sales of final expense solutions portfolio in all states, except california and new y\s*ork",text):
+            return ("2 September 2026 ke notice ke mutabiq purane Final Expense Solutions Portfolio ki nayi sales California aur New York ke ilawa band kar di gayi thin."
+                    if urdu else "Effective September 2, 2026, Transamerica discontinued new sales of the legacy Final Expense Solutions Portfolio except in California and New York.")
+        if notice and re.search(r"final expense solutions portfolio has been sunset except in ca (?:&|and) ny",text):
+            return ("Carrier ke notice ke mutabiq purana Final Expense Solutions Portfolio California aur New York ke ilawa band ho chuka hai."
+                    if urdu else "The carrier says its legacy Final Expense Solutions Portfolio was retired except in California and New York.")
+        if not notice and "transamerica fe express solution" in text:
+            return ("Transamerica ke product page par FE Express Solution listed hai."
+                    if urdu else "Transamerica lists FE Express Solution on its Final Expense product page.")
+    if name == "Aetna / Accendo" and "accendo" in text and "final expense" in text:
+        match = re.search(r"\beffective\s+(\d{1,2}[-/]\d{1,2}[-/](?:\d{4}|\d{2}))\b", text)
+        if match:
+            date = match[1].replace("/", "-")
+            try:
+                date = datetime.strptime(date, "%m-%d-%Y" if len(date.split("-")[2]) == 4 else "%m-%d-%y").strftime("%d %B %Y")
+            except ValueError:
+                return None
+            return (f"Aetna ke chart mein Accendo Final Expense ka alag column hai. Chart par laagu hone ki tareekh {date} likhi hai. Customer ki state usi column mein check karein."
+                    if urdu else f"Aetna lists Accendo Final Expense in its own state availability column. The chart gives an effective date of {date}. Check the customer's state in that column.")
+    if name == "AIG / Corebridge" and all(term in text for term in
+        ("simplinow legacy","legacy max level death benefit","legacy graded death benefit","guaranteed issue whole life")):
+        return ("Corebridge ke official quoter mein SimpliNow Legacy ke do options hain: Legacy Max Level aur Legacy Graded. Guaranteed Issue Whole Life bhi alag option hai. Quoter ki listing se kisi nayi tabdeeli ki tareekh confirm nahi hoti."
+                if urdu else "Corebridge’s quoter lists Legacy Max Level and Legacy Graded under SimpliNow Legacy. It also lists Guaranteed Issue Whole Life separately. The listing alone does not establish a new effective date.")
+    return None
+
+
+def current_overview(carrier, key, endpoint, urdu):
+    name = carrier["name"]
+    sources = [(carrier["url"], "Product availability chart" if name == "Aetna / Accendo" else
+                "Final Expense quoter" if name == "AIG / Corebridge" else "Final Expense product page")]
+    if name == "Transamerica":
+        sources.append((carrier["references"][0]["url"], "Carrier notice"))
+    urls = [url for url,_ in sources]
+    with ThreadPoolExecutor(max_workers=len(urls)) as pool:
+        pages = dict(zip(urls, pool.map(read_carrier_page, urls)))
+    findings = [current_finding(name, i > 0, pages[url], urdu) for i,url in enumerate(urls)]
+    if name == "Transamerica" and not findings[1]:
+        # The carrier newsletter links to this specific September sales bulletin.
+        bulletin = "https://cdn.bfldr.com/86JM1UOD/as/g3sgv78zk82g2jv8vwqszn8/Transamerica_Knowledg%E2%80%A6"
+        content = read_carrier_page(bulletin)
+        findings[1] = current_finding(name,True,content,urdu)
+        if findings[1] and not findings[0] and "transamerica fe express solution" in content.lower():
+            findings[0] = ("Isi notice mein Transamerica FE Express Solution ka zikr hai. Is ka product page neeche diya hai."
+                           if urdu else "The same notice identifies FE Express Solution. Its official product page is linked below.")
+    missing = [url for i,url in enumerate(urls) if not findings[i]]
+    if missing:
+        # Some official sites serve their visible page only to browsers. Read those
+        # exact URLs; an archived PDF from a search result is not a substitute.
+        try:
+            payload = {
+                "model":"openai/gpt-oss-20b", "reasoning_effort":"low", "max_completion_tokens":800,
+                "tools":[{"type":"browser_search"}], "tool_choice":"required",
+                "messages":[{"role":"user","content":"Use browser.open once per URL on these exact URLs. "
+                             "Read the Final Expense product listing or carrier sunset notice. Do not search other URLs. "
+                             + " ".join(missing)}]}
+            headers = {"Authorization": f"Bearer {key}"}
+            result = requests.post(endpoint, headers=headers, json=payload, timeout=(4,25))
+            if result.status_code == 429:
+                result = requests.post(endpoint, headers=headers, json={**payload,"model":"openai/gpt-oss-120b"},
+                                       timeout=(4,25))
+            result.raise_for_status()
+            opened = official_pages(result.json()["choices"][0]["message"].get("executed_tools",[]),
+                                    {urlsplit(u).hostname for u in missing}, excerpt_limit=90000)
+            for url, body in opened:
+                if url in missing:
+                    i = urls.index(url)
+                    findings[i] = current_finding(name,i > 0,body,urdu)
+        except (requests.RequestException, KeyError, IndexError, ValueError):
+            pass
+    lines = [f"**{name}**"]
+    for finding, (_,label) in zip(findings,sources):
+        lines.append(finding or (f"{label}: is source ki maujooda tafseel verify nahi ho saki."
+                                 if urdu else f"I couldn't verify the current details on the {label.lower()}."))
+    links = " · ".join(f"[{label}]({url})" for url,label in sources)
+    return "\n\n".join(lines) + ("\n\nHawala: " if urdu else "\n\nSources: ") + links
 
 
 def research_reply(key, endpoint, model, messages, language):
@@ -103,6 +207,13 @@ def research_reply(key, endpoint, model, messages, language):
     if not hosts:
         return ASK[int(urdu)]
     broad_terms = set(re.findall(r"[a-z0-9]+", query.casefold()))
+    if len(carriers) == 1 and carriers[0]["name"] in CURRENT_CARRIERS:
+        carrier = carriers[0]
+        aliases = " ".join([carrier["name"], *carrier["aliases"]]).lower()
+        if broad_terms <= OVERVIEW_WORDS.union(re.findall(r"[a-z0-9]+", aliases)):
+            return current_overview(carrier,key,endpoint,urdu)
+        if carrier["name"] == "AIG / Corebridge":
+            hosts.add("corebridgefinancial.com")
     if (len(carriers) == 1 and "americo.com" in hosts and broad_terms <= set(
         "americo eagle select what are the s its please tell me about latest updated current new policies policy "
         "plan plans options products overview details research resarch final expense insurance life ki ka ke "
@@ -115,6 +226,10 @@ def research_reply(key, endpoint, model, messages, language):
     terms = [*sorted(names), "final expense", *topics, *TERMS.findall(query),
              *(state for state in sorted(STATE_NAMES) if re.search(r"\b"+state+r"\b",query,re.I))]
     public_query = " ".join(dict.fromkeys(terms))
+    if carriers and INTENT.search(query):
+        preferred = [c["url"] for c in carriers]
+        preferred += [r["url"] for c in carriers for r in c.get("references",[]) if "notice" in r.get("scope","").lower()]
+        public_query += ". Check these official product pages and notices first: " + " ".join(preferred)
     headers = {"Authorization": f"Bearer {key}"}
     unavailable = ("I couldn't verify this from an official source in this search."
                    if not urdu else "Is search mein official source se is baat ki tasdeeq nahi ho saki.")
