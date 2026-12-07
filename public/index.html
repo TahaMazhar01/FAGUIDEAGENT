@@ -4,8 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Bali Agent · Team dashboard</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css">
-  <script src="/vendor/markdown-it.min.js" defer></script><script src="/chat.js" defer></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css?v=sidebar-icon">
+  <script src="/vendor/markdown-it.min.js" defer></script><script src="/chat.js?v=sidebar-icon" defer></script>
 </head>
 <body>
   <div id="gate" class="gate">
@@ -27,9 +27,13 @@
         <button id="add-user" hidden>Create trainee login</button><button id="logout">Sign out</button>
       </div>
     </aside>
-    <main><header><button id="sidebar-toggle" type="button" aria-controls="chat-sidebar" aria-expanded="true">Hide sidebar</button>
-      <div><small>FINAL EXPENSE</small><h1 id="title">New conversation</h1><p id="owner"></p></div>
-      <button id="mobile-chats" aria-controls="chat-sidebar" aria-expanded="false">Chats</button></header>
+    <main><header><button id="sidebar-toggle" type="button" aria-controls="chat-sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar">
+        <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2.5" width="20" height="19" rx="2"></rect>
+          <path d="M8.5 3v18"></path><path class="sidebar-arrow" d="m16.5 8.5-3.5 3.5 3.5 3.5"></path>
+        </svg>
+      </button>
+      <div><small>FINAL EXPENSE</small><h1 id="title">New conversation</h1><p id="owner"></p></div></header>
       <section id="chat" aria-label="Conversation" aria-live="polite"></section>
       <form id="composer">
         <div class="composer-head"><label for="question">Message</label>

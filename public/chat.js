@@ -44,16 +44,25 @@ function showLogin() {
   $("password").value = "";
 }
 
+const mobileLayout = matchMedia("(max-width: 700px)");
+const sidebarButton = $("sidebar-toggle");
+function syncSidebarButton() {
+  const classes = $("dashboard").classList;
+  const open = mobileLayout.matches ? classes.contains("menu-open") : !classes.contains("sidebar-collapsed");
+  sidebarButton.setAttribute("aria-expanded", String(open));
+  sidebarButton.title = open ? "Hide sidebar" : "Show sidebar";
+  sidebarButton.setAttribute("aria-label", sidebarButton.title);
+}
 function setMenu(open) {
   $("dashboard").classList.toggle("menu-open",open);
-  $("mobile-chats").setAttribute("aria-expanded",open);
+  syncSidebarButton();
 }
-$("mobile-chats").onclick = () => setMenu(!$("dashboard").classList.contains("menu-open"));
-$("sidebar-toggle").onclick = () => {
-  const collapsed = $("dashboard").classList.toggle("sidebar-collapsed");
-  $("sidebar-toggle").setAttribute("aria-expanded", String(!collapsed));
-  $("sidebar-toggle").textContent = collapsed ? "Show sidebar" : "Hide sidebar";
+sidebarButton.onclick = () => {
+  $("dashboard").classList.toggle(mobileLayout.matches ? "menu-open" : "sidebar-collapsed");
+  syncSidebarButton();
 };
+mobileLayout.addEventListener("change", () => setMenu(false));
+syncSidebarButton();
 
 function bubble(label, text, style, ai = false) {
   const box = document.createElement("article");

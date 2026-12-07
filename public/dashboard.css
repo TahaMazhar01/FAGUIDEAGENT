@@ -35,13 +35,15 @@ aside > .brand {margin-bottom:12px}
 #chat:empty::before {content:"Ask Bali Agent a question or start a practice call.";display:block;text-align:center;color:#597066;margin:16vh auto}
 .lead-note {background:#f6eddb}
 .turn > strong {margin-bottom:4px}
-#mobile-chats {display:none}
-#sidebar-toggle {display:none}
+.workspace header {justify-content:flex-start}
+#sidebar-toggle {width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:#e3edf1;color:#284d5b}
+#sidebar-toggle:hover {background:#d1e2e9}
+.sidebar-arrow {transform-box:fill-box;transform-origin:center}
+#sidebar-toggle[aria-expanded="false"] .sidebar-arrow {transform:scaleX(-1)}
 @media (width > 700px) {
   .workspace.sidebar-collapsed {grid-template-columns:minmax(0,1fr)}
   .workspace.sidebar-collapsed aside {display:none}
   .workspace header {justify-content:flex-start;gap:20px}
-  #sidebar-toggle {display:block;flex:none}
 }
 dialog::backdrop {background:#152e2680}
 .actions {justify-content:flex-end}
@@ -51,6 +53,5 @@ select {font:inherit;border:1px solid #a9bdb0;border-radius:8px;background:white
   .workspace {grid-template-columns:1fr}
   aside {display:none}
   .workspace.menu-open aside {display:flex;position:absolute;z-index:2;inset:85px 12px auto 12px;max-height:calc(100dvh - 100px);border:1px solid #c6d6cc;border-radius:12px;box-shadow:0 10px 45px #10281c44}
-  #mobile-chats {display:block}
   .workspace header h1 {font-size:18px}
 }
