@@ -138,11 +138,14 @@ def research_reply(key, endpoint, model, messages, language):
                  "ages, prices, amounts and state lists. For a specific numerical question, identify the exact "
                  "product column; omit numbers if the extracted table alignment is uncertain. "
                  "Never call a guide the latest unless a dated official revision explicitly establishes it. "
+                 "For waiting periods always distinguish accidental and non-accidental death, and identify "
+                 "any state exceptions supported by the text. If a condition is unclear, say so. "
                  "Differentiate what the guide describes from an actual policy change. State if the latest revision "
                  "or effective date cannot be established. Never equate access date with effective date. Never infer "
                  "team appointment, eligibility or state availability. No invented terms, links, or promises. "
                  "Mark each supported finding with [S1] etc. If unsupported, say what is missing. "
-                 + ("Write in simple Roman Urdu." if urdu else "Write in plain English."))
+                 + ("Write in simple Roman Urdu using the Latin alphabet exclusively, e.g. 'pehle do saal'."
+                    if urdu else "Write in plain English."))
         summary_payload = {
             "model": model, "reasoning_effort": "low", "max_completion_tokens": 1100,
             "messages":[{"role":"system","content":rules},{"role":"user","content":json.dumps({
@@ -156,8 +159,10 @@ def research_reply(key, endpoint, model, messages, language):
         choice = result.json()["choices"][0]
         answer = re.sub(r"【(S\d+)】", r"[\1]", choice["message"]["content"] or "")
         ids = sorted({int(n) for n in re.findall(r"\[S(\d+)\]", answer)})
-        if choice.get("finish_reason") != "stop" or not ids or ids[0]<1 or ids[-1]>len(pages):
-            return unavailable
+        if (choice.get("finish_reason") != "stop" or re.search(r"[\u0600-\u06ff]", answer)
+                or not ids or ids[0]<1 or ids[-1]>len(pages)):
+            links = "\n".join(f"- [{urlsplit(url).hostname}]({url})" for url,_ in pages)
+            return unavailable + "\n\n" + ("Official sources:\n" if not urdu else "Official hawalay:\n") + links
         refs = [f"[S{i} · {urlsplit(pages[i-1][0]).hostname}]({pages[i-1][0]})" for i in ids]
         return answer.strip() + "\n\n" + ("Hawala: " if urdu else "Sources: ") + " · ".join(refs)
     except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
