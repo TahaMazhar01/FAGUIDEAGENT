@@ -49,6 +49,11 @@ function setMenu(open) {
   $("mobile-chats").setAttribute("aria-expanded",open);
 }
 $("mobile-chats").onclick = () => setMenu(!$("dashboard").classList.contains("menu-open"));
+$("sidebar-toggle").onclick = () => {
+  const collapsed = $("dashboard").classList.toggle("sidebar-collapsed");
+  $("sidebar-toggle").setAttribute("aria-expanded", String(!collapsed));
+  $("sidebar-toggle").textContent = collapsed ? "Show sidebar" : "Hide sidebar";
+};
 
 function bubble(label, text, style, ai = false) {
   const box = document.createElement("article");

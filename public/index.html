@@ -18,7 +18,7 @@
     </section>
   </div>
   <div id="dashboard" class="workspace" hidden>
-    <aside><div class="brand"><span class="monogram" aria-hidden="true">B</span>Bali Agent</div>
+    <aside id="chat-sidebar"><div class="brand"><span class="monogram" aria-hidden="true">B</span>Bali Agent</div>
       <button id="new-chat" class="primary">＋ New chat</button>
       <div class="list-head"><h2 id="list-title">My chats</h2><button id="refresh" class="subtle">Refresh</button></div>
       <nav id="threads" aria-label="Saved chats"></nav>
@@ -27,8 +27,9 @@
         <button id="add-user" hidden>Create trainee login</button><button id="logout">Sign out</button>
       </div>
     </aside>
-    <main><header><div><small>FINAL EXPENSE</small><h1 id="title">New conversation</h1><p id="owner"></p></div>
-      <button id="mobile-chats" aria-expanded="false">Chats</button></header>
+    <main><header><button id="sidebar-toggle" type="button" aria-controls="chat-sidebar" aria-expanded="true">Hide sidebar</button>
+      <div><small>FINAL EXPENSE</small><h1 id="title">New conversation</h1><p id="owner"></p></div>
+      <button id="mobile-chats" aria-controls="chat-sidebar" aria-expanded="false">Chats</button></header>
       <section id="chat" aria-label="Conversation" aria-live="polite"></section>
       <form id="composer">
         <div class="composer-head"><label for="question">Message</label>

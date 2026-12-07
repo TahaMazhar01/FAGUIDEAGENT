@@ -18,6 +18,8 @@ button:hover:enabled {border-color:#37664f}
 aside {display:flex;flex-direction:column;gap:18px;min-height:0;background:#edf3ee;border-right:1px solid #ccd9d2;padding:25px 18px}
 aside > .brand {margin-bottom:12px}
 .list-head,.actions,.composer-head,#pages {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.composer-head {margin-bottom:12px;flex-wrap:wrap}
+.compose {gap:12px}
 .list-head h2 {font-size:15px;margin:0}
 .subtle {background:transparent;border:0;font-size:13px;padding:5px}
 #threads {flex:1;overflow:auto}
@@ -34,6 +36,13 @@ aside > .brand {margin-bottom:12px}
 .lead-note {background:#f6eddb}
 .turn > strong {margin-bottom:4px}
 #mobile-chats {display:none}
+#sidebar-toggle {display:none}
+@media (width > 700px) {
+  .workspace.sidebar-collapsed {grid-template-columns:minmax(0,1fr)}
+  .workspace.sidebar-collapsed aside {display:none}
+  .workspace header {justify-content:flex-start;gap:20px}
+  #sidebar-toggle {display:block;flex:none}
+}
 dialog::backdrop {background:#152e2680}
 .actions {justify-content:flex-end}
 [role=status]:not(:empty) {margin-top:8px}
